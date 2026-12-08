@@ -85,10 +85,15 @@ h1,h2,h3,h4{font-family:'Source Serif 4', serif; font-weight:600; color:var(--in
 .sidebar-foot .auto-dot{width:6px; height:6px; border-radius:50%; background:var(--sage); animation:pulse 2s infinite;}
 @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.3;}}
 
-.main{flex:1; margin-left:280px; max-width:calc(100% - 280px); height:100vh; height:100dvh; overflow:hidden; position:relative;}
-.slide-track{height:100%; position:relative;}
+.main{flex:1; margin-left:280px; max-width:calc(100% - 280px); height:100vh; height:100dvh; overflow:hidden; position:relative; background:#fff;}
+.slide-track{height:100%; position:relative; z-index:1;}
+/* Latar template (gedung kantor kiri + blok chevron kanan atas), diambil dari presentasi cabang */
+.tpl{position:absolute; pointer-events:none; z-index:0; mix-blend-mode:multiply; background-repeat:no-repeat; background-size:100% 100%;}
+.tpl-b{left:0; top:0; height:100%; width:calc(100vh*.7975); background-image:url(template-gedung.jpg);}
+.tpl-r{right:0; top:0; width:min(max(22vw,190px),380px); aspect-ratio:534/400; background-image:url(template-falcom.jpg);}
+@media (max-width:640px){ .tpl-r{width:150px;} .tpl-b{width:calc(100vh*.7975*.6);} }
 .cover{
-  padding:64px 64px 48px; background:linear-gradient(180deg, var(--paper), var(--cream));
+  padding:64px 64px 48px; background:transparent;
   box-sizing:border-box; height:100%; overflow-y:auto; overflow-x:hidden; display:none;
 }
 .cover.active{display:block;}
@@ -506,6 +511,8 @@ body.force-desktop-view .section, body.force-desktop-view .cover{overflow-x:auto
   </aside>
 
   <main class="main">
+    <div class="tpl tpl-b" aria-hidden="true"></div>
+    <div class="tpl tpl-r" aria-hidden="true"></div>
     <div id="errorPanel" class="hidden"></div>
 
     <div class="slide-track" id="slideTrack">

@@ -1,5 +1,5 @@
 // Service Worker untuk PWA Dashboard KPI MKI Makassar
-const CACHE_NAME = 'mki-kinerja-2027-v5';
+const CACHE_NAME = 'mki-kinerja-2027-v6';
 const STATIC_ASSETS = [
   '/Makassar2027/',
   '/Makassar2027/index.html',
