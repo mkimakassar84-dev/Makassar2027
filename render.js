@@ -46,7 +46,7 @@ function achievementPillHtml(actual, target) {
 
 // Chart.js default font & color agar konsisten dengan tema dashboard
 function applyChartDefaults() {
-  Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+  Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
   Chart.defaults.font.size = 12;
   Chart.defaults.color = '#5c574f';
   Chart.defaults.plugins.legend.labels.usePointStyle = true;
@@ -3500,7 +3500,7 @@ function renderAgingChart(ar) {
         const meta = chart.getDatasetMeta(0);
         ctx.save();
         ctx.fillStyle = '#3a3530';
-        ctx.font = '600 12px "IBM Plex Sans", sans-serif';
+        ctx.font = '600 12px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         chart.data.datasets[0].data.forEach((val, i) => {
