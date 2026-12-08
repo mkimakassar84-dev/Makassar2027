@@ -48,7 +48,23 @@ function achievementPillHtml(actual, target) {
 function applyChartDefaults() {
   Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
   Chart.defaults.font.size = 12;
-  Chart.defaults.color = '#5c574f';
+  Chart.defaults.color = '#596175';
+  Chart.defaults.borderColor = 'rgba(70,60,75,0.10)';
+  Chart.defaults.animation.duration = 650;
+  Chart.defaults.animation.easing = 'easeOutQuart';
+  Chart.defaults.elements.bar.borderRadius = 5;
+  Chart.defaults.elements.bar.borderSkipped = false;
+  Chart.defaults.elements.line.borderWidth = 2.5;
+  Chart.defaults.elements.line.capBezierPoints = true;
+  Chart.defaults.elements.arc.hoverOffset = 6;
+  Chart.defaults.elements.arc.borderColor = '#ffffff';
+  Chart.defaults.scale.grid.color = 'rgba(70,60,75,0.08)';
+  Chart.defaults.scale.grid.tickColor = 'transparent';
+  Chart.defaults.scale.border.display = false;
+  Chart.defaults.scale.ticks.color = '#596175';
+  Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(29,34,48,0.94)';
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.boxPadding = 4;
   Chart.defaults.plugins.legend.labels.usePointStyle = true;
   Chart.defaults.plugins.legend.labels.boxWidth = 8;
 
@@ -86,7 +102,7 @@ const rpDataLabels = {
         if (!value) return;
         ctx.save();
         ctx.font = '600 10px IBM Plex Mono, monospace';
-        ctx.fillStyle = '#5c574f';
+        ctx.fillStyle = '#596175';
         ctx.textAlign = 'center';
         const label = dataset.labelFormat === 'rupiah' ? fmtRupiahShort(value) : fmtNum(value);
         ctx.fillText(label, bar.x, bar.y - 6);
@@ -484,7 +500,7 @@ function renderDpKpiPanel(tx2027, rev2027, yoyMonths) {
         <span class="kmc-company-row-vals">
           <span style="color:var(--terra); font-weight:600;">MKI ${fmtFn(valMki)}</span>
           &nbsp;&nbsp;
-          <span style="color:var(--sage); font-weight:600;">CFN ${fmtFn(valCfn)}</span>
+          <span style="color:var(--cfn); font-weight:600;">CFN ${fmtFn(valCfn)}</span>
         </span>
       </div>`;
 
@@ -1177,14 +1193,14 @@ function renderSalesTrendChart(s, mode) {
     type: 'line',
     data: { labels, datasets: [{
       label: 'Sales', data,
-      borderColor: PALETTE.terra, backgroundColor: 'rgba(193,122,90,0.12)',
+      borderColor: PALETTE.terra, backgroundColor: 'rgba(61,74,99,0.12)',
       fill: true, tension: 0.35, pointRadius: 6, pointHoverRadius: 9,
       pointBackgroundColor: PALETTE.terra, borderWidth: 2.5, pointHitRadius: 20,
     }]},
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } } },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -1203,7 +1219,7 @@ function renderYoySalesChart(yoy) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtRupiah(ctx.parsed.y)}` } } },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -1231,7 +1247,7 @@ function renderYoySalesTable(yoy) {
 }
 
 function renderSalesByCompanyChart(byco) {
-  const colorMapSales = { MKI: PALETTE.terra, CFN: PALETTE.sage };
+  const colorMapSales = COMPANY_COLORS;
   makeChart('chartSalesByCompany', {
     type: 'doughnut',
     data: {
@@ -1426,14 +1442,14 @@ function renderRevTrendChart(r, mode) {
     type: 'line',
     data: { labels, datasets: [{
       label: 'Revenue', data,
-      borderColor: PALETTE.sage, backgroundColor: 'rgba(138,154,130,0.14)',
+      borderColor: PALETTE.sage, backgroundColor: 'rgba(31,157,138,0.14)',
       fill: true, tension: 0.35, pointRadius: 6, pointHoverRadius: 9,
       pointBackgroundColor: PALETTE.sage, borderWidth: 2.5, pointHitRadius: 20,
     }]},
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } } },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -1452,7 +1468,7 @@ function renderYoyRevChart(yoy) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtRupiah(ctx.parsed.y)}` } } },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -1480,7 +1496,7 @@ function renderYoyRevTable(yoy) {
 }
 
 function renderRevByCompanyChart(byco) {
-  const colorMap = { MKI: PALETTE.terra, CFN: PALETTE.sage };
+  const colorMap = COMPANY_COLORS;
   makeChart('chartRevByCompany', {
     type: 'doughnut',
     data: {
@@ -1582,7 +1598,7 @@ function renderKpiPersonelSection(m) {
         chartInstance.resize(captureWidth, chartCanvas.height ? chartCanvas.clientHeight : 320);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       }
-      const canvas = await html2canvas(captureEl, { backgroundColor: '#fbf8f2', scale: 2, windowWidth: 1200 });
+      const canvas = await html2canvas(captureEl, { backgroundColor: '#ffffff', scale: 2, windowWidth: 1200 });
       if (chartInstance) {
         chartCanvas.style.width = prevInlineWidth;
         chartCanvas.style.height = prevInlineHeight;
@@ -1695,7 +1711,7 @@ function renderKpiPersonelBody(monthData) {
     btn.disabled = true;
     btn.textContent = 'Menyiapkan gambar…';
     try {
-      const canvas = await html2canvas(document.getElementById('kpiMakassarBody'), { backgroundColor: '#fbf8f2', scale: 2, windowWidth: 1200 });
+      const canvas = await html2canvas(document.getElementById('kpiMakassarBody'), { backgroundColor: '#ffffff', scale: 2, windowWidth: 1200 });
       const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
       const fn = 'KPI-Cabang-Makassar-' + activeMonth + '.png';
       const file = new File([blob], fn, { type: 'image/png' });
@@ -1822,7 +1838,7 @@ function renderKpiPersonelChart(k) {
         tooltip: { callbacks: { label: ctx => fmtPct(ctx.parsed.y) } },
       },
       scales: {
-        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eae3d6' } },
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(70,60,75,0.10)' } },
         x: { grid: { display: false } },
       },
     },
@@ -1939,7 +1955,7 @@ function renderKpiMakassarSubsection(yearMonthKey) {
       },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y === null ? 'Belum diisi hari itu' : fmtPct(ctx.parsed.y) } } },
       scales: {
-        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eae3d6' } },
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(70,60,75,0.10)' } },
         x: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 9 } } },
       },
     },
@@ -1966,7 +1982,7 @@ function renderKpiMakassarSubsection(yearMonthKey) {
       clip: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtPct(ctx.parsed.y) } } },
       scales: {
-        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eae3d6' } },
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(70,60,75,0.10)' } },
         x: { grid: { display: false } },
       },
     },
@@ -2077,7 +2093,7 @@ function renderKpiPersonelModalBody(overlay, name, yearMonthKey, detail) {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y === null ? 'Belum diisi hari itu' : fmtPct(ctx.parsed.y) } } },
       scales: {
-        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eae3d6' } },
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(70,60,75,0.10)' } },
         x: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 9 } } },
       },
     },
@@ -2102,7 +2118,7 @@ function renderKpiPersonelModalBody(overlay, name, yearMonthKey, detail) {
       clip: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtPct(ctx.parsed.y) } } },
       scales: {
-        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eae3d6' } },
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(70,60,75,0.10)' } },
         x: { grid: { display: false } },
       },
     },
@@ -2229,7 +2245,7 @@ function renderRatioChart(ratio, mode) {
       responsive: true, maintainAspectRatio: false,
       plugins: { tooltip: { callbacks: { label: ctx => ctx.dataset.yAxisID === 'y1' ? `Rasio: ${fmtPct(ctx.parsed.y)}` : `${ctx.dataset.label}: ${fmtRupiah(ctx.parsed.y)}` } } },
       scales: {
-        y: { position: 'left', ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } },
+        y: { position: 'left', ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } },
         y1: { position: 'right', ticks: { callback: v => v + '%' }, grid: { display: false }, min: 0 },
         x: { grid: { display: false } },
       },
@@ -2418,7 +2434,7 @@ function renderCoverageChart(z, mode) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { y: { beginAtZero: true, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -2445,7 +2461,7 @@ function renderTop10WilayahChart(z) {
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { x: { beginAtZero: true, grid: { color: '#eae3d6' } }, y: { grid: { display: false } } },
+      scales: { x: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, y: { grid: { display: false } } },
     },
   });
 }
@@ -2461,8 +2477,8 @@ const PROVINCE_NAMES = {
   IDSA:'Sulawesi Utara', IDSB:'Sumatera Barat', IDSG:'Sulawesi Tenggara', IDSN:'Sulawesi Selatan',
   IDSR:'Sulawesi Barat', IDSS:'Sumatera Selatan', IDST:'Sulawesi Tengah', IDSU:'Sumatera Utara', IDYO:'Yogyakarta',
 };
-const ZONE_COLOR = { hijau: '#8fae82', kuning: '#e0bf72', merah: '#c98b7f' };
-const ZONE_NONE_COLOR = '#e3dccb';
+const ZONE_COLOR = { hijau: '#5fc596', kuning: '#f0c75a', merah: '#e8858c' };
+const ZONE_NONE_COLOR = '#e6e8ee';
 
 async function renderIndonesiaMap(z) {
   const wrap = document.getElementById('indonesiaMapWrap');
@@ -2623,7 +2639,7 @@ function showWilayahDrilldown(nama, wilayahMonthlyAgg) {
       responsive: true, maintainAspectRatio: false,
       onClick: (evt, els) => { if (els.length) showWilayahMonthContribution(nama, els[0].index, wilayahMonthlyAgg); },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } } },
-      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 
@@ -2637,7 +2653,7 @@ function showWilayahDrilldown(nama, wilayahMonthlyAgg) {
       responsive: true, maintainAspectRatio: false,
       onClick: (evt, els) => { if (els.length) showWilayahMonthContribution(nama, els[0].index, wilayahMonthlyAgg); },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtNum(ctx.parsed.y) + ' invoice' } } },
-      scales: { y: { beginAtZero: true, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 
@@ -2886,13 +2902,13 @@ function renderTopProductsChart(tp, metric, coFilter, grandTotalSales, kodeBaran
       datasets: [{
         label: metric === 'sales' ? 'Sales' : 'Quantity',
         data: data.map(p => metric === 'sales' ? p.sales : p.qty),
-        backgroundColor: PALETTE.amber, borderRadius: 4,
+        backgroundColor: coFilter === 'MKI' ? COMPANY_COLORS.MKI : (coFilter === 'CFN' ? COMPANY_COLORS.CFN : PALETTE.amber), borderRadius: 4,
       }],
     },
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => metric === 'sales' ? fmtRupiah(ctx.parsed.x) : `${fmtNum(ctx.parsed.x)} unit` } } },
-      scales: { x: { beginAtZero: true, ticks: { callback: v => metric === 'sales' ? fmtRupiahShort(v) : fmtNum(v) }, grid: { color: '#eae3d6' } }, y: { grid: { display: false } } },
+      scales: { x: { beginAtZero: true, ticks: { callback: v => metric === 'sales' ? fmtRupiahShort(v) : fmtNum(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, y: { grid: { display: false } } },
     },
   });
 
@@ -2954,7 +2970,7 @@ function showKodeBarangDrilldown(kode, kodeBarangMonthlyAgg) {
       responsive: true, maintainAspectRatio: false,
       onClick: (evt, els) => { if (els.length) showKodeBarangMonthContribution(kode, els[0].index, kodeBarangMonthlyAgg); },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } } },
-      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 
@@ -2968,7 +2984,7 @@ function showKodeBarangDrilldown(kode, kodeBarangMonthlyAgg) {
       responsive: true, maintainAspectRatio: false,
       onClick: (evt, els) => { if (els.length) showKodeBarangMonthContribution(kode, els[0].index, kodeBarangMonthlyAgg); },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtNum(ctx.parsed.y) + ' unit' } } },
-      scales: { y: { beginAtZero: true, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 
@@ -3085,7 +3101,7 @@ function renderStockSection(m) {
 function renderStockChart(st) {
   makeChart('chartStock', {
     type: 'doughnut',
-    data: { labels: ['MKI', 'CFN'], datasets: [{ data: [st.totalStockMKI, st.totalStockCFN], backgroundColor: [PALETTE.terra, PALETTE.sage], borderWidth: 0 }] }, // label & data sudah manual sinkron MKI lalu CFN
+    data: { labels: ['MKI', 'CFN'], datasets: [{ data: [st.totalStockMKI, st.totalStockCFN], backgroundColor: [COMPANY_COLORS.MKI, COMPANY_COLORS.CFN], borderWidth: 0 }] }, // label & data sudah manual sinkron MKI lalu CFN
     options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtNum(ctx.parsed)} unit` } } } },
   });
 }
@@ -3188,7 +3204,7 @@ function renderPoGudangChart(po) {
     data: { labels: po.monthly.map(x => x.label), datasets: [{ label: 'Qty PO', data: po.monthly.map(x => x.qty), backgroundColor: PALETTE.slate, borderRadius: 4 }] },
     options: {
       responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-      scales: { y: { beginAtZero: true, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
       onClick: (evt, elements) => {
         if (!elements || elements.length === 0) return;
         const idx = elements[0].index;
@@ -3331,7 +3347,7 @@ function renderEkspedisiChart(d) {
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { x: { beginAtZero: true, grid: { color: '#eae3d6' } }, y: { grid: { display: false } } },
+      scales: { x: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, y: { grid: { display: false } } },
     },
   });
 }
@@ -3491,7 +3507,7 @@ function renderAgingChart(ar) {
       responsive: true, maintainAspectRatio: false,
       layout: { padding: { top: 24 } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmtRupiah(ctx.parsed.y)} (${fmtPct(pctOf(ctx.parsed.y))})` } } },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
     plugins: [{
       id: 'agingPctLabels',
@@ -3499,7 +3515,7 @@ function renderAgingChart(ar) {
         const { ctx } = chart;
         const meta = chart.getDatasetMeta(0);
         ctx.save();
-        ctx.fillStyle = '#3a3530';
+        ctx.fillStyle = '#1d2230';
         ctx.font = '600 12px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
@@ -3516,7 +3532,7 @@ function renderAgingChart(ar) {
 
 function renderARByCompanyChart(ar) {
   const cos = Object.keys(ar.byCompany);
-  const colorMap = { MKI: PALETTE.terra, CFN: PALETTE.sage };
+  const colorMap = COMPANY_COLORS;
   makeChart('chartARByCompany', {
     type: 'doughnut',
     data: { labels: cos, datasets: [{ data: cos.map(c => ar.byCompany[c].sisaSaldo), backgroundColor: cos.map(c => colorMap[c] || PALETTE.slate), borderWidth: 0 }] },
@@ -3761,7 +3777,7 @@ function renderFreqDistCharts(dist) {
       plugins: {
         legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
         tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtNum(ctx.parsed)} customer (${fmtPct(dist[ctx.dataIndex].pct)})` } },
-        title: { display: true, text: 'Jumlah Customer Unik', font: { size: 12.5, weight: '600' }, color: '#6a5a4a', padding: { bottom: 8 } },
+        title: { display: true, text: 'Jumlah Customer Unik', font: { size: 12.5, weight: '600' }, color: '#596175', padding: { bottom: 8 } },
       },
     },
   });
@@ -3777,10 +3793,10 @@ function renderFreqDistCharts(dist) {
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } },
-        title: { display: true, text: 'Total Nominal Pembelanjaan', font: { size: 12.5, weight: '600' }, color: '#6a5a4a', padding: { bottom: 8 } },
+        title: { display: true, text: 'Total Nominal Pembelanjaan', font: { size: 12.5, weight: '600' }, color: '#596175', padding: { bottom: 8 } },
       },
       scales: {
-        y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } },
+        y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } },
         x: { grid: { display: false }, ticks: { font: { size: 10.5 } } },
       },
     },
@@ -3862,7 +3878,7 @@ function renderTop10CustomerChart(cf, metric) {
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => metric === 'frequency' ? `${fmtNum(ctx.parsed.x)} invoice` : fmtRupiah(ctx.parsed.x) } } },
-      scales: { x: { beginAtZero: true, ticks: { callback: v => metric === 'sales' ? fmtRupiahShort(v) : fmtNum(v) }, grid: { color: '#eae3d6' } }, y: { grid: { display: false } } },
+      scales: { x: { beginAtZero: true, ticks: { callback: v => metric === 'sales' ? fmtRupiahShort(v) : fmtNum(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, y: { grid: { display: false } } },
     },
   });
 
@@ -4013,13 +4029,13 @@ function renderFOTrendChart(fo) {
     type: 'line',
     data: {
       labels: fo.monthly.map(x => MONTH_NAMES_SHORT_ID[x.monthIdx]),
-      datasets: [{ label: 'Sales FO 1-Core', data: fo.monthly.map(x => x.sales), borderColor: PALETTE.amber, backgroundColor: 'rgba(207,155,63,0.14)', fill: true, tension: 0.35, pointRadius: 5, pointHoverRadius: 8, pointHitRadius: 22, pointBackgroundColor: PALETTE.amber, borderWidth: 2.5 }],
+      datasets: [{ label: 'Sales FO 1-Core', data: fo.monthly.map(x => x.sales), borderColor: PALETTE.amber, backgroundColor: 'rgba(224,160,48,0.14)', fill: true, tension: 0.35, pointRadius: 5, pointHoverRadius: 8, pointHitRadius: 22, pointBackgroundColor: PALETTE.amber, borderWidth: 2.5 }],
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false, callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } } },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -4034,7 +4050,7 @@ function renderFOByKodeChart(fo, kodeFilter) {
     }));
   } else {
     const k = fo.byKode.find(x => x.kode === kodeFilter);
-    datasets = [{ label: k.kode, data: k.monthly.map(m => m.sales), borderColor: PALETTE.terra, backgroundColor: 'rgba(193,122,90,0.12)', fill: true, tension: 0.35, pointRadius: 5, pointHoverRadius: 8, pointHitRadius: 22, borderWidth: 2.5 }];
+    datasets = [{ label: k.kode, data: k.monthly.map(m => m.sales), borderColor: PALETTE.terra, backgroundColor: 'rgba(61,74,99,0.12)', fill: true, tension: 0.35, pointRadius: 5, pointHoverRadius: 8, pointHitRadius: 22, borderWidth: 2.5 }];
   }
 
   makeChart('chartFOByKode', {
@@ -4046,7 +4062,7 @@ function renderFOByKodeChart(fo, kodeFilter) {
       plugins: {
         tooltip: { mode: 'index', intersect: false, callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtRupiah(ctx.parsed.y)}` } },
       },
-      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 }
@@ -4059,7 +4075,7 @@ function renderFOByCompanyChart(fo) {
   };
   makeChart('chartFOByCompany', {
     type: 'doughnut',
-    data: { labels: ['MKI', 'CFN'], datasets: [{ data: [fo.byCompany.MKI.sales, fo.byCompany.CFN.sales], backgroundColor: [PALETTE.terra, PALETTE.sage], borderWidth: 0 }] },
+    data: { labels: ['MKI', 'CFN'], datasets: [{ data: [fo.byCompany.MKI.sales, fo.byCompany.CFN.sales], backgroundColor: [COMPANY_COLORS.MKI, COMPANY_COLORS.CFN], borderWidth: 0 }] },
     options: {
       responsive: true, maintainAspectRatio: false, cutout: '60%',
       plugins: {
@@ -4229,7 +4245,7 @@ function renderReturnComplaintSection(m) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `Nilai Return: ${fmtRupiah(ctx.parsed.y)} (${fmtNum(rt.monthly[ctx.dataIndex].count)} baris)` } } },
-      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
   makeChart('chartComplaintBulan', {
@@ -4241,7 +4257,7 @@ function renderReturnComplaintSection(m) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
 

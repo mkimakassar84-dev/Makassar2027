@@ -108,21 +108,24 @@ function growthPct(curr, prev) {
   return ((curr - prev) / Math.abs(prev)) * 100;
 }
 
-// Palet warna konsisten untuk seluruh chart
+// Palet warna konsisten untuk seluruh chart.
+// ATURAN: merah = MKI, biru = CFN (lihat COMPANY_COLORS). Warna lain (graphite, teal, amber)
+// dipakai untuk data gabungan agar tidak tertukar dengan MKI/CFN.
+const COMPANY_COLORS = { MKI: '#d11920', CFN: '#2f6fe0' };
 const PALETTE = {
-  sage: '#8a9a82',
-  sageLight: '#b7c4af',
-  terra: '#c17a5a',
-  terraLight: '#dba588',
-  amber: '#cf9b3f',
-  amberLight: '#e3c179',
+  sage: '#1f9d8a',
+  sageLight: '#8fd3c7',
+  terra: '#3d4a63',
+  terraLight: '#a9b3c6',
+  amber: '#e0a030',
+  amberLight: '#f0cd82',
   slate: '#6b7787',
   slateLight: '#a3aebb',
-  ink: '#3a3530',
-  cream: '#f3eee6',
-  red: '#b5564a',
-  yellow: '#c99a3a',
-  green: '#7c9470',
+  ink: '#1d2230',
+  cream: '#f3f5f9',
+  red: '#d64550',
+  yellow: '#d9a22b',
+  green: '#1fa971',
 };
 
 /* ==========================================================================
