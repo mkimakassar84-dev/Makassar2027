@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Laporan Stock Gudang MKI Makassar</title>
+<title>Stock Gudang Makassar</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#1d2230;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;}
@@ -77,10 +77,8 @@ async function load(){
     const deskripsi=r[1]||'';
     const harga=N(r[2]);
     return { kode, deskripsi, harga, mki:N(r[7]), cfn:N(r[8]), total:N(r[9]) };
-  }).filter(i=>i.kode && i.total>0);
+  }).filter(i=>i.kode);
 
-  if(filterCompany==='MKI') items=items.filter(i=>i.mki>0);
-  else if(filterCompany==='CFN') items=items.filter(i=>i.cfn>0);
   if(filterQ) items=items.filter(i=>matchesSearchTokens(i.kode+' '+i.deskripsi, filterQ));
 
   items.sort((a,b)=>a.kode.localeCompare(b.kode));
@@ -157,14 +155,15 @@ function draw(d){
   cx.fillStyle=hg;cx.fillRect(0,0,W,106);decorHeader(cx,W,106);
   cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px Inter,sans-serif';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
   const titleSuffix = filterCompany ? ' \u2014 '+filterCompany : '';
-  cx.fillStyle='#fff';cx.font='800 26px "Plus Jakarta Sans"';cx.fillText('Laporan Stock Gudang'+titleSuffix,44,72);
+  cx.fillStyle='#fff';cx.font='800 26px "Plus Jakarta Sans"';cx.fillText('Stock Gudang Makassar'+titleSuffix,44,72);
   cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 16px Inter,sans-serif';cx.textAlign='right';
   cx.fillText(DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear(),W-44,62);cx.textAlign='left';
 
   const qtyKey = filterCompany==='MKI' ? 'mki' : filterCompany==='CFN' ? 'cfn' : 'total';
   const totalNilai=d.items.reduce((s,i)=>s+i.harga*i[qtyKey],0);
   cx.fillStyle='#1d2230';cx.font='bold 14px Inter,sans-serif';
-  let noteText=Num(d.items.length)+' kode barang dengan stock tersedia \u2014 total nilai '+Rp(totalNilai);
+  const nKosong=d.items.filter(i=>!i[qtyKey]).length;
+  let noteText=Num(d.items.length)+' kode barang — '+Num(d.items.length-nKosong)+' tersedia, '+Num(nKosong)+' kosong — total nilai '+Rp(totalNilai);
   if(filterQ) noteText+=' \u2014 pencarian: "'+filterQ+'"';
   if(isThumb) noteText+=' \u2014 pratinjau 8 teratas, lengkap di link';
   cx.fillText(noteText,44,128);
@@ -197,8 +196,11 @@ function draw(d){
           while(txt.length>1 && cx.measureText(txt+'\u2027').width>maxW) txt=txt.slice(0,-1);
           txt+='\u2027';
         }
+        const empty=(c.label.startsWith('STOCK')||c.label==='TOTAL')&&txt==='0';
+        if(empty){txt='KOSONG';cx.fillStyle='#d64550';cx.font='bold 11.5px Inter,sans-serif';}
         cx.textAlign=c.align||'left';
         cx.fillText(txt, c.align==='right'? x+c.w-8 : x+8, y+19);
+        if(empty){cx.fillStyle='#1d2230';cx.font='400 11.5px Inter,sans-serif';}
         x+=c.w;
       });
       cx.textAlign='left';
@@ -227,7 +229,7 @@ function cap(d, isThumb){
   const titleSuffix = filterCompany ? ' '+filterCompany : '';
   const qtyKey = filterCompany==='MKI' ? 'mki' : filterCompany==='CFN' ? 'cfn' : 'total';
   const totalNilai=d.items.reduce((s,i)=>s+i.harga*i[qtyKey],0);
-  let txt='\ud83d\udce6 *Laporan Stock Gudang'+titleSuffix+' '+DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()+'*\n'+Num(d.items.length)+' kode barang dengan stock tersedia\n\ud83d\udcb0 Total nilai stock: '+Rp(totalNilai);
+  let txt='\ud83d\udce6 *Stock Gudang Makassar'+titleSuffix+' '+DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()+'*\n'+Num(d.items.length)+' kode barang dengan stock tersedia\n\ud83d\udcb0 Total nilai stock: '+Rp(totalNilai);
   if(isThumb){
     txt+='\n\n\ud83d\udcc4 Data lengkap (semua '+Num(d.items.length)+' kode barang, dikelompokkan per company):\n'+fullLinkUrl();
   }
