@@ -65,10 +65,31 @@ const SHEET_TABS = {
   kpiMonitor:  { name: 'KPI MONITORING',  gid: '64738765',   headerRow: 1 },
   stock:       { name: 'Stock GD MKS',    gid: '507949843',  headerRow: 2 },
   poGudang:    { name: 'PO Gudang',       gid: '2047354384', headerRow: 1 },
+  retur:       { name: 'FORM RETUR',      gid: '1001612851', headerRow: 1 },
   ar:          { name: 'AR 2027',         gid: '1407414424', headerRow: 1 },
   kpiPersonel: { name: 'DATA_ARCHIVE',    gid: '1890830079', headerRow: 1, sheetId: KPI_SHEET_ID, rawStrings: true },
   kpiDinas:    { name: 'DINAS_CUTI',      gid: '572213901',  headerRow: 1, sheetId: KPI_SHEET_ID, rawStrings: true },
 };
+
+// Logbook complaint (Google Apps Script). Endpoint ?action=ringkasan mengembalikan JSON
+// anonim (tanggal, kode barang, roll, bentuk kerusakan, status, keputusan) — tanpa nama/kontak.
+const COMPLAINT_URL = 'https://script.google.com/macros/s/AKfycbxFNdca1gQjQ3XUlStG0Y2wWsOB0n5SM5AvR9__Knhemr9ok7LwqGadCPmxdupma7Xq/exec';
+
+async function fetchComplaintSummary() {
+  const kosong = { available: false, rows: [] };
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    const res = await fetch(COMPLAINT_URL + '?action=ringkasan', { cache: 'no-store', signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return kosong;
+    const json = JSON.parse(await res.text()); // kalau endpoint belum dipasang, balasannya HTML -> gagal parse -> kosong
+    if (!json || !Array.isArray(json.baris)) return kosong;
+    return { available: true, updated: json.diperbarui || '', rows: json.baris };
+  } catch (e) {
+    return kosong;
+  }
+}
 
 function exportCsvUrl(gid, sheetId = SHEET_ID) {
   return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}&_=${Date.now()}`;
@@ -219,6 +240,7 @@ async function fetchSheetTabRaw(sheetName, gid, headerRow = 1, sheetId = SHEET_I
  */
 async function loadAllSheetData() {
   const entries = Object.entries(SHEET_TABS);
+  const complaintPromise = fetchComplaintSummary();
   const settled = await Promise.allSettled(
     entries.map(([key, cfg]) => fetchSheetTabRaw(cfg.name, cfg.gid, cfg.headerRow, cfg.sheetId || SHEET_ID, !!cfg.rawStrings))
   );
@@ -234,6 +256,8 @@ async function loadAllSheetData() {
       data[key] = { sheetName: cfg.name, header: [], rows: [] };
     }
   });
+
+  data.complaint = await complaintPromise;
 
   return { data, errors };
 }

@@ -1537,7 +1537,7 @@ function renderKpiPersonelSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">12 &mdash; KPI Personel</div>
+      <div class="eyebrow">13 &mdash; KPI Personel</div>
       <h2>KPI Personel &amp; Kepatuhan Absensi</h2>
       <p class="lede">Ringkasan kepatuhan kinerja harian seluruh staf cabang (Marketing &amp; Logistik), diambil langsung dari sistem KPI Personel. Klik nama personel untuk lihat detail tren &amp; indikator hariannya.</p>
     </div>
@@ -1672,7 +1672,7 @@ function renderKpiPersonelBody(monthData) {
     </div>
 
     <div class="section-head" style="margin-top:32px">
-      <div class="eyebrow">12.1 &mdash; KPI Cabang Makassar</div>
+      <div class="eyebrow">13.1 &mdash; KPI Cabang Makassar</div>
       <h2>Rekap Kinerja Cabang MAKASSAR</h2>
       <p class="lede">Rekap kepatuhan gabungan cabang (bukan per personel) &mdash; target sales/revenue/invoice harian, delivery, absensi marketing &amp; logistik, dan laporan harian.</p>
     </div>
@@ -2263,7 +2263,7 @@ function renderZonaSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">05 &mdash; Wilayah</div>
+      <div class="eyebrow">06 &mdash; Wilayah</div>
       <h2>Performa &amp; Zona Wilayah Kabupaten/Kota</h2>
       <p class="lede">Pembagian zona berdasarkan total invoice unik tahun 2027 (sheet KPI Monitoring). Zona <strong>Merah</strong>: 0&ndash;20 invoice, <strong>Kuning</strong>: 20&ndash;50 invoice, <strong>Hijau</strong>: lebih dari 50 invoice.</p>
     </div>
@@ -2670,7 +2670,7 @@ function renderTopProductsSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">06 &mdash; Produk</div>
+      <div class="eyebrow">07 &mdash; Produk</div>
       <h2>Turnover Gudang</h2>
       <p class="lede">Peringkat kode barang berdasarkan nilai penjualan dan quantity terjual sepanjang tahun 2027, dari sheet Grand Data 2027, lengkap dengan pembagian per perusahaan.</p>
     </div>
@@ -2994,7 +2994,7 @@ function renderStockSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">07 &mdash; Gudang</div>
+      <div class="eyebrow">08 &mdash; Gudang</div>
       <h2>Stock Barang &amp; PO Gudang</h2>
       <p class="lede">Stock tersedia hari ini dari sheet Stock GD MKS (kolom Total Stock by Company), serta analisis PO Gudang yang datanya mulai tersedia sejak Maret 2027.</p>
     </div>
@@ -3246,7 +3246,7 @@ function renderDeliverySection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">08 &mdash; Pengiriman</div>
+      <div class="eyebrow">09 &mdash; Pengiriman</div>
       <h2>Delivery Same Day &amp; Cut Off, serta Ekspedisi</h2>
       <p class="lede">Seluruh data pengiriman bersumber dari sheet Grand Data 2027: status pengiriman (Same Day/Cut Off) dan jalur ekspedisi yang digunakan.</p>
     </div>
@@ -3378,7 +3378,7 @@ function renderARSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">09 &mdash; Piutang</div>
+      <div class="eyebrow">10 &mdash; Piutang</div>
       <h2>Piutang (AR) &amp; Sisa Saldo Piutang 2027</h2>
       <p class="lede">Sumber data: sheet AR 2027. Rasio AR mengukur seberapa besar nilai sales yang masih belum tertagih.</p>
     </div>
@@ -3638,7 +3638,7 @@ function renderCustFreqSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">10 &mdash; Customer</div>
+      <div class="eyebrow">11 &mdash; Customer</div>
       <h2>Frekuensi Pembelanjaan Customer</h2>
       <p class="lede">Analisis frekuensi transaksi (jumlah invoice unik) dan nominal pembelanjaan per customer sepanjang tahun 2027, termasuk identifikasi customer yang sudah tidak aktif.</p>
     </div>
@@ -3933,7 +3933,7 @@ function renderFiberOpticSection(m) {
 
   const html = `
     <div class="section-head">
-      <div class="eyebrow">11 &mdash; Fiber Optic</div>
+      <div class="eyebrow">12 &mdash; Fiber Optic</div>
       <h2>Tren Kabel Fiber Optic 1-Core</h2>
       <p class="lede">Khusus 5 kode barang: KSFO028, KSFO108, KSFO132, KSFO113, dan KSFO128, dari sheet Grand Data 2027.</p>
     </div>
@@ -4129,6 +4129,163 @@ function renderFOQtyMatrixTable(fo) {
 }
 
 /* ==========================================================================
+   SECTION 05 — RETURN & COMPLAINT
+   Sumber: sheet FORM RETUR (Return) + logbook complaint (ringkasan anonim).
+   ========================================================================== */
+const RC_PAGE_SIZE = 10;
+let rcReturState = { search: '', page: 1 };
+
+function rcBreakdownTable(rows, labelHead, withValue) {
+  if (!rows.length) return '<p class="panel-note">Belum ada data.</p>';
+  return `<table class="data-table data-table-compact">
+    <thead><tr><th>${labelHead}</th><th>Jumlah</th>${withValue ? '<th>Nilai</th>' : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${fmtNum(r.count)}</td>${withValue ? `<td>${fmtRupiah(r.value)}</td>` : ''}</tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderReturnComplaintSection(m) {
+  const rc = m.returnComplaint;
+  const rt = rc.retur, cp = rc.complaint;
+
+  const complaintNote = cp.available
+    ? (cp.totalCount === 0 ? `<p class="panel-note">Belum ada complaint tercatat pada tahun ${CURRENT_YEAR}.</p>` : '')
+    : `<div class="info-box" style="margin-bottom:16px;">Data logbook complaint belum bisa dibaca. Endpoint ringkasan di Apps Script belum dipasang atau sedang tidak bisa diakses.</div>`;
+
+  const html = `
+    <div class="section-head">
+      <div class="eyebrow">05 &mdash; Return &amp; Complaint</div>
+      <h2>Return &amp; Complaint ${CURRENT_YEAR}</h2>
+      <p class="lede">Return bersumber dari sheet FORM RETUR. Complaint bersumber dari logbook complaint cabang (ringkasan tanpa nama dan kontak pelanggan).</p>
+    </div>
+
+    <h3 class="rc-sub">Return</h3>
+    <div class="kpi-grid kpi-grid-4">
+      <div class="kpi-card"><div class="kpi-label">Total Baris Return</div><div class="kpi-value">${fmtNum(rt.totalCount)}</div><div class="kpi-sub">${fmtNum(rt.invoiceUnik)} invoice &middot; ${fmtNum(rt.customerUnik)} customer</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Quantity Return</div><div class="kpi-value">${fmtNum(rt.totalQty)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Nilai Return</div><div class="kpi-value kpi-value-rupiah">${fmtRupiah(rt.totalAmount)}</div></div>
+      <div class="kpi-card kpi-card-accent"><div class="kpi-label">Return / Sales</div><div class="kpi-value">${fmtPct(rt.ratioToSales)}</div><div class="kpi-sub">Nilai return &divide; total sales ${CURRENT_YEAR}</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Nilai Return per Bulan</h3>
+      <div class="chart-wrap"><canvas id="chartReturBulan"></canvas></div>
+    </div>
+
+    <div class="rc-grid">
+      <div class="panel"><h3>Return per Alasan</h3>${rcBreakdownTable(rt.byAlasan, 'Alasan Retur', true)}</div>
+      <div class="panel"><h3>Return per Company</h3>${rcBreakdownTable(rt.byCompany, 'Company', true)}</div>
+      <div class="panel"><h3>Return per Kode Barang (Top 10)</h3>${rcBreakdownTable(rt.byKodeBarang, 'Kode Barang', true)}</div>
+    </div>
+
+    <div class="panel">
+      <h3>Rincian Return</h3>
+      <div class="panel-head daily-perf-controls">
+        <div class="filter-field filter-field-grow">
+          <label for="rcReturSearch">Cari Customer / Kode Pelanggan / No Invoice</label>
+          <input type="text" id="rcReturSearch" class="text-input" placeholder="Ketik nama customer, kode pelanggan, atau no invoice&hellip;" />
+        </div>
+      </div>
+      <p class="panel-note" id="rcReturCount"></p>
+      <div class="table-scroll">
+        <table class="data-table data-table-compact" id="rcReturTable">
+          <thead><tr>
+            <th>Order Date</th><th>No Invoice</th><th>Kode Pelanggan</th><th>Customer</th><th>Kode Barang</th>
+            <th>Qty</th><th>Amount</th><th>Payment</th><th>Company</th><th>Alasan Retur</th><th>Lokasi</th><th>Tgl Terima Retur</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="rcReturPagination"></div>
+    </div>
+
+    <h3 class="rc-sub" style="margin-top:36px;">Complaint</h3>
+    ${complaintNote}
+    <div class="kpi-grid kpi-grid-4">
+      <div class="kpi-card"><div class="kpi-label">Total Complaint</div><div class="kpi-value">${fmtNum(cp.totalCount)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Belum Selesai</div><div class="kpi-value">${fmtNum(cp.belumSelesai)}</div><div class="kpi-sub">Status selain Selesai / Ditolak</div></div>
+      <div class="kpi-card"><div class="kpi-label">Selesai</div><div class="kpi-value">${fmtNum(cp.selesai)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Roll Terkait</div><div class="kpi-value">${fmtNum(cp.totalRoll)}</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Complaint per Bulan</h3>
+      <div class="chart-wrap"><canvas id="chartComplaintBulan"></canvas></div>
+    </div>
+
+    <div class="rc-grid">
+      <div class="panel"><h3>Complaint per Status</h3>${rcBreakdownTable(cp.byStatus, 'Status', false)}</div>
+      <div class="panel"><h3>Keputusan / Tindak Lanjut</h3>${rcBreakdownTable(cp.byKeputusan, 'Keputusan', false)}</div>
+      <div class="panel"><h3>Bentuk Kerusakan</h3>${rcBreakdownTable(cp.byBentuk, 'Bentuk Kerusakan', false)}</div>
+      <div class="panel"><h3>Complaint per Kode Barang (Top 10)</h3>${rcBreakdownTable(cp.byKodeBarang, 'Kode Barang', false)}</div>
+    </div>
+  `;
+  document.getElementById('s12').innerHTML = html;
+
+  makeChart('chartReturBulan', {
+    type: 'bar',
+    data: {
+      labels: rt.monthly.map(x => x.label),
+      datasets: [{ label: 'Nilai Return', data: rt.monthly.map(x => x.amount), backgroundColor: PALETTE.terraLight, borderRadius: 4 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `Nilai Return: ${fmtRupiah(ctx.parsed.y)} (${fmtNum(rt.monthly[ctx.dataIndex].count)} baris)` } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+    },
+  });
+  makeChart('chartComplaintBulan', {
+    type: 'bar',
+    data: {
+      labels: cp.monthly.map(x => x.label),
+      datasets: [{ label: 'Jumlah Complaint', data: cp.monthly.map(x => x.count), backgroundColor: PALETTE.amberLight, borderRadius: 4 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eae3d6' } }, x: { grid: { display: false } } },
+    },
+  });
+
+  const renderReturTable = () => {
+    const state = rcReturState;
+    const q = state.search.trim().toUpperCase();
+    let rows = rt.items;
+    if (q) rows = rows.filter(r => r.customer.includes(q) || r.kodePelanggan.toUpperCase().includes(q) || r.noInvoice.toUpperCase().includes(q));
+    rows = [...rows].sort((a, b) => (a.tanggal?.getTime() || 0) - (b.tanggal?.getTime() || 0));
+    const totalRows = rows.length;
+    const totalPages = Math.max(1, Math.ceil(totalRows / RC_PAGE_SIZE));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+    const startIdx = (state.page - 1) * RC_PAGE_SIZE;
+    const shown = rows.slice(startIdx, startIdx + RC_PAGE_SIZE);
+
+    document.getElementById('rcReturCount').innerHTML = `Menampilkan <strong>${dpRangeLabel(totalRows, startIdx, shown.length)}</strong> baris return.`;
+    document.querySelector('#rcReturTable tbody').innerHTML = shown.length
+      ? shown.map(r => `
+        <tr>
+          <td>${r.orderDate ? fmtDateShort(r.orderDate) : '-'}</td>
+          <td>${escapeHtml(r.noInvoice)}</td>
+          <td>${escapeHtml(r.kodePelanggan)}</td>
+          <td>${escapeHtml(r.customer)}</td>
+          <td>${escapeHtml(r.kodeBarang)}</td>
+          <td>${fmtNum(r.qty)}</td>
+          <td>${fmtRupiah(r.amount)}</td>
+          <td>${escapeHtml(r.payment)}</td>
+          <td>${escapeHtml(r.company)}</td>
+          <td>${escapeHtml(r.alasan)}</td>
+          <td>${escapeHtml(r.lokasi)}</td>
+          <td>${r.tglTerima ? fmtDateShort(r.tglTerima) : '-'}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="12" class="empty-row">Belum ada data return.</td></tr>`;
+    renderDpPagination('rcReturPagination', state, totalPages, renderReturTable);
+  };
+  renderReturTable();
+  document.getElementById('rcReturSearch').addEventListener('input', (e) => {
+    rcReturState.search = e.target.value; rcReturState.page = 1; renderReturTable();
+  });
+}
+
+/* ==========================================================================
    ORKESTRASI RENDER — Memanggil seluruh render section secara berurutan
    ========================================================================== */
 // Peta section id -> fungsi render-nya. Dipakai untuk render "malas" (lazy):
@@ -4140,6 +4297,7 @@ const SECTION_RENDER_MAP = {
   s1: renderSalesSection,
   s2: renderRevenueSection,
   s3: renderRatioSection,
+  s12: renderReturnComplaintSection,
   s4: renderZonaSection,
   s5: renderTopProductsSection,
   s6: renderStockSection,

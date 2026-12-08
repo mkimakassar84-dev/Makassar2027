@@ -1393,6 +1393,97 @@ function buildKpiPersonDetail(name, ym, byPersonMonth, months) {
 }
 
 
+/* ==========================================================================
+   RETURN & COMPLAINT — FORM RETUR (sheet) + logbook complaint (Apps Script)
+   ========================================================================== */
+function parseIsoDate_(v) {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+function countBy_(items, keyFn, valFn) {
+  const map = new Map();
+  items.forEach(it => {
+    const k = keyFn(it) || '(Tidak diisi)';
+    const cur = map.get(k) || { label: k, count: 0, value: 0 };
+    cur.count += 1; cur.value += valFn ? valFn(it) : 0;
+    map.set(k, cur);
+  });
+  return Array.from(map.values()).sort((a, b) => b.count - a.count || b.value - a.value);
+}
+
+function buildReturnComplaint(returRows, complaint, totalSales) {
+  const retur = (returRows || []).map(r => {
+    const tglTerima = toDate(r['Tanggal Terima Retur']);
+    const orderDate = toDate(r['Order Date']);
+    return {
+      tanggal: tglTerima || orderDate,
+      orderDate, tglTerima,
+      noInvoice: toStr(r['No Invoice']),
+      kodePelanggan: toStr(r['Kode Pelanggan']),
+      customer: toStr(r['Nama Customer']).toUpperCase(),
+      kodeBarang: toStr(r['Kode Barang']).toUpperCase(),
+      qty: Math.abs(toNumber(r['Quantity'])),
+      amount: Math.abs(toNumber(r['Amount'])),
+      payment: toStr(r['Payment']),
+      company: toStr(r['Company']).toUpperCase(),
+      alasan: toStr(r['Alasan Retur'] || r['ALasan Retur']),
+      lokasi: toStr(r['Lokasi']).toUpperCase(),
+    };
+  }).filter(r => r.tanggal && r.tanggal.getFullYear() === CURRENT_YEAR && (r.noInvoice || r.customer || r.kodeBarang));
+
+  const returMonthly = MONTH_NAMES_ID.map((label, idx) => {
+    const ms = retur.filter(r => r.tanggal.getMonth() === idx);
+    return { monthIdx: idx, label, count: ms.length, qty: sum(ms, r => r.qty), amount: sum(ms, r => r.amount) };
+  });
+  const returTotalAmount = sum(retur, r => r.amount);
+
+  const comp = ((complaint && complaint.rows) || []).map(r => ({
+    tanggal: parseIsoDate_(r.tgl),
+    kode: toStr(r.kode).toUpperCase(),
+    roll: toNumber(r.roll),
+    bentuk: toStr(r.bentuk),
+    kondisi: toStr(r.kondisi),
+    status: toStr(r.status),
+    keputusan: toStr(r.keputusan),
+  })).filter(c => c.tanggal && c.tanggal.getFullYear() === CURRENT_YEAR);
+
+  const complaintMonthly = MONTH_NAMES_ID.map((label, idx) => {
+    const ms = comp.filter(c => c.tanggal.getMonth() === idx);
+    return { monthIdx: idx, label, count: ms.length, roll: sum(ms, c => c.roll) };
+  });
+  const selesaiSet = ['selesai', 'ditolak'];
+
+  return {
+    retur: {
+      items: retur,
+      totalCount: retur.length,
+      totalQty: sum(retur, r => r.qty),
+      totalAmount: returTotalAmount,
+      invoiceUnik: uniqueCount(retur.filter(r => r.noInvoice), r => r.noInvoice),
+      customerUnik: uniqueCount(retur.filter(r => r.customer), r => r.customer),
+      ratioToSales: totalSales > 0 ? (returTotalAmount / totalSales) * 100 : 0,
+      monthly: returMonthly,
+      byAlasan: countBy_(retur, r => r.alasan, r => r.amount),
+      byCompany: countBy_(retur, r => r.company, r => r.amount),
+      byKodeBarang: countBy_(retur, r => r.kodeBarang, r => r.amount).slice(0, 10),
+    },
+    complaint: {
+      available: !!(complaint && complaint.available),
+      items: comp,
+      totalCount: comp.length,
+      totalRoll: sum(comp, c => c.roll),
+      belumSelesai: comp.filter(c => !selesaiSet.includes(c.status.toLowerCase())).length,
+      selesai: comp.filter(c => c.status.toLowerCase() === 'selesai').length,
+      monthly: complaintMonthly,
+      byStatus: countBy_(comp, c => c.status),
+      byKeputusan: countBy_(comp, c => c.keputusan),
+      byBentuk: countBy_(comp, c => c.bentuk),
+      byKodeBarang: countBy_(comp, c => c.kode).slice(0, 10),
+    },
+  };
+}
+
 function computeAllMetrics(sheetData) {
 
   const transactions = normalizeGrandData(sheetData.grandData.rows);
@@ -1421,6 +1512,7 @@ function computeAllMetrics(sheetData) {
   const poGudang = buildPoGudang(poRows);
   const delivery = buildDelivery(transactions);
   const ar = buildAR(arRows, invoiceCustomerSummary.totalSales);
+  const returnComplaint = buildReturnComplaint(sheetData.retur ? sheetData.retur.rows : [], sheetData.complaint, invoiceCustomerSummary.totalSales);
   const customerFrequency = buildCustomerFrequency(transactions);
   const fiberOptic1Core = buildFiberOptic1Core(transactions);
   const invoiceTargetKpi = buildInvoiceTargetFromKpiSheet(kpiRows);
@@ -1433,7 +1525,7 @@ function computeAllMetrics(sheetData) {
     transactions, salesTrend, revTrend, revAllNormalized, invoiceCustomerSummary, yoyComparison,
     salesByCompany, revenueByCompany, salesToRevenueRatio, zonaWilayah,
     topProducts, stock, poGudang, delivery, ar, customerFrequency, fiberOptic1Core, invoiceTargetKpi,
-    kpiPersonel,
+    kpiPersonel, returnComplaint,
     generatedAt: new Date(),
   };
 }

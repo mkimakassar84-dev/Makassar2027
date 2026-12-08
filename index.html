@@ -133,6 +133,9 @@ h1,h2,h3,h4{font-family:'Source Serif 4', serif; font-weight:600; color:var(--in
 .panel-head{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap;}
 .panel h3{font-size:17px;}
 .panel h4.sub-heading{font-size:14.5px; margin:20px 0 12px; color:var(--ink-soft); font-family:'IBM Plex Sans', sans-serif; font-weight:600;}
+.rc-sub{font-size:17px; margin:8px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--line);}
+.rc-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-bottom:18px;}
+.rc-grid .panel{margin-bottom:0;}
 .panel-note{font-size:13px; color:var(--ink-soft); margin-bottom:16px;}
 .chart-wrap{position:relative; height:320px;}
 .chart-wrap canvas{touch-action:manipulation;}
@@ -485,14 +488,15 @@ body.force-desktop-view .section, body.force-desktop-view .cover{overflow-x:auto
       <a class="nav-link" data-section="s1" href="#s1"><span class="nn">02</span>Tren Penjualan (Sales)</a>
       <a class="nav-link" data-section="s2" href="#s2"><span class="nn">03</span>Tren Pendapatan (Revenue)</a>
       <a class="nav-link" data-section="s3" href="#s3"><span class="nn">04</span>Rasio Sales to Revenue</a>
-      <a class="nav-link" data-section="s4" href="#s4"><span class="nn">05</span>Performa &amp; Zona Wilayah</a>
-      <a class="nav-link" data-section="s5" href="#s5"><span class="nn">06</span>Turnover Gudang</a>
-      <a class="nav-link" data-section="s6" href="#s6"><span class="nn">07</span>Stock &amp; PO Gudang</a>
-      <a class="nav-link" data-section="s7" href="#s7"><span class="nn">08</span>Delivery &amp; Ekspedisi</a>
-      <a class="nav-link" data-section="s8" href="#s8"><span class="nn">09</span>Piutang (AR) 2027</a>
-      <a class="nav-link" data-section="s9" href="#s9"><span class="nn">10</span>Frekuensi Customer</a>
-      <a class="nav-link" data-section="s10" href="#s10"><span class="nn">11</span>Fiber Optic 1-Core</a>
-      <a class="nav-link" data-section="s11" href="#s11"><span class="nn">12</span>KPI Personel</a>
+      <a class="nav-link" data-section="s12" href="#s12"><span class="nn">05</span>Return &amp; Complaint</a>
+      <a class="nav-link" data-section="s4" href="#s4"><span class="nn">06</span>Performa &amp; Zona Wilayah</a>
+      <a class="nav-link" data-section="s5" href="#s5"><span class="nn">07</span>Turnover Gudang</a>
+      <a class="nav-link" data-section="s6" href="#s6"><span class="nn">08</span>Stock &amp; PO Gudang</a>
+      <a class="nav-link" data-section="s7" href="#s7"><span class="nn">09</span>Delivery &amp; Ekspedisi</a>
+      <a class="nav-link" data-section="s8" href="#s8"><span class="nn">10</span>Piutang (AR) 2027</a>
+      <a class="nav-link" data-section="s9" href="#s9"><span class="nn">11</span>Frekuensi Customer</a>
+      <a class="nav-link" data-section="s10" href="#s10"><span class="nn">12</span>Fiber Optic 1-Core</a>
+      <a class="nav-link" data-section="s11" href="#s11"><span class="nn">13</span>KPI Personel</a>
     </nav>
     <div class="sidebar-foot">
       <div class="updated-label">Terakhir Diperbarui</div>
@@ -522,6 +526,7 @@ body.force-desktop-view .section, body.force-desktop-view .cover{overflow-x:auto
         <div class="section" id="s1"></div>
         <div class="section" id="s2"></div>
         <div class="section" id="s3"></div>
+        <div class="section" id="s12"></div>
         <div class="section" id="s4"></div>
         <div class="section" id="s5"></div>
         <div class="section" id="s6"></div>
