@@ -646,7 +646,7 @@ function renderDpSalesPanel(tx2027) {
         <table class="data-table data-table-compact" id="dpSalesTable">
           <thead>
             <tr>
-              <th>Order Date</th><th>No Invoice</th><th>Payment</th><th>Customer</th>
+              <th>Order Date</th><th>No Invoice</th><th>Payment</th><th>Kode Pelanggan</th><th>Customer</th>
               <th>Kode Barang</th><th>Qty</th><th>Amount</th><th>Company</th><th>Lokasi</th>
             </tr>
           </thead>
@@ -679,6 +679,7 @@ function renderDpSalesPanel(tx2027) {
           <td>${fmtDateShort(t.orderDate)}</td>
           <td>${escapeHtml(t.noInvoice)}</td>
           <td>${escapeHtml(t.payment)}</td>
+          <td>${escapeHtml(t.kodePelanggan)}</td>
           <td>${escapeHtml(t.customer)}</td>
           <td>${escapeHtml(t.kodeBarang)}</td>
           <td>${fmtNum(t.qty)}</td>
@@ -687,7 +688,7 @@ function renderDpSalesPanel(tx2027) {
           <td>${escapeHtml(t.lokasi)}</td>
         </tr>
       `).join('')
-      : `<tr><td colspan="9" class="empty-row">Belum ada transaksi sales hari ini.</td></tr>`;
+      : `<tr><td colspan="10" class="empty-row">Belum ada transaksi sales hari ini.</td></tr>`;
 
     renderDpPagination('dpSalesPagination', state, totalPages, renderTable);
   };
@@ -731,7 +732,7 @@ function renderDpRevenuePanel(rev2027) {
         <table class="data-table data-table-compact" id="dpRevTable">
           <thead>
             <tr>
-              <th>Payment Date</th><th>No Faktur</th><th>Customer</th><th>Pelunasan</th><th>Company</th>
+              <th>Payment Date</th><th>No Faktur</th><th>Kode Pelanggan</th><th>Customer</th><th>Pelunasan</th><th>Company</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -762,12 +763,13 @@ function renderDpRevenuePanel(rev2027) {
         <tr>
           <td>${fmtDateShort(r.paymentDate)}</td>
           <td>${escapeHtml(r.noFaktur)}</td>
+          <td>${escapeHtml(r.kodePelanggan)}</td>
           <td>${escapeHtml(r.customer)}</td>
           <td>${fmtRupiah(r.pelunasan)}</td>
           <td>${escapeHtml(r.company)}</td>
         </tr>
       `).join('')
-      : `<tr><td colspan="5" class="empty-row">Belum ada pelunasan revenue hari ini.</td></tr>`;
+      : `<tr><td colspan="6" class="empty-row">Belum ada pelunasan revenue hari ini.</td></tr>`;
 
     renderDpPagination('dpRevPagination', state, totalPages, renderTable);
   };
@@ -1076,7 +1078,7 @@ function renderSalesSection(m) {
         <table class="data-table data-table-compact" id="salesDetailTable">
           <thead>
             <tr>
-              <th>Order Date</th><th>No Invoice</th><th>Payment</th><th>Customer</th>
+              <th>Order Date</th><th>No Invoice</th><th>Payment</th><th>Kode Pelanggan</th><th>Customer</th>
               <th>Kode Barang</th><th>Qty</th><th>Amount</th><th>Status</th>
               <th>Company</th><th>Koli</th><th>Stage</th><th>Status Ekspedisi</th>
               <th>Lokasi</th><th>Tgl Terkirim</th>
@@ -1137,6 +1139,7 @@ function renderSalesDetailTable(tx2027) {
           <td>${fmtDateShort(t.orderDate)}</td>
           <td>${escapeHtml(t.noInvoice)}</td>
           <td>${escapeHtml(t.payment)}</td>
+          <td>${escapeHtml(t.kodePelanggan)}</td>
           <td>${escapeHtml(t.customer)}</td>
           <td>${escapeHtml(t.kodeBarang)}</td>
           <td>${fmtNum(t.qty)}</td>
@@ -1150,7 +1153,7 @@ function renderSalesDetailTable(tx2027) {
           <td>${fmtDateShort(t.tglTerkirim)}</td>
         </tr>
       `).join('')
-      : `<tr><td colspan="14" class="empty-row">Tidak ada transaksi yang cocok dengan filter ini.</td></tr>`;
+      : `<tr><td colspan="15" class="empty-row">Tidak ada transaksi yang cocok dengan filter ini.</td></tr>`;
 
     renderDpPagination('salesDetailPagination', state, totalPages, renderTable);
   };
@@ -1336,7 +1339,7 @@ function renderRevenueSection(m) {
         <table class="data-table data-table-compact" id="revDetailTable">
           <thead>
             <tr>
-              <th>Payment Date</th><th>No Faktur</th><th>Customer</th><th>Pelunasan</th><th>Company</th>
+              <th>Payment Date</th><th>No Faktur</th><th>Kode Pelanggan</th><th>Customer</th><th>Pelunasan</th><th>Company</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -1393,12 +1396,13 @@ function renderRevenueDetailTable(rev2027) {
         <tr>
           <td>${fmtDateShort(r.paymentDate)}</td>
           <td>${escapeHtml(r.noFaktur)}</td>
+          <td>${escapeHtml(r.kodePelanggan)}</td>
           <td>${escapeHtml(r.customer)}</td>
           <td>${fmtRupiah(r.pelunasan)}</td>
           <td>${escapeHtml(r.company)}</td>
         </tr>
       `).join('')
-      : `<tr><td colspan="5" class="empty-row">Tidak ada data yang cocok dengan filter ini.</td></tr>`;
+      : `<tr><td colspan="6" class="empty-row">Tidak ada data yang cocok dengan filter ini.</td></tr>`;
 
     renderDpPagination('revDetailPagination', state, totalPages, renderTable);
   };
@@ -3569,6 +3573,7 @@ function renderARCompanyDrillTable(ar) {
   const rows = shown.map(i => `<tr>
     <td>${i.tanggal ? fmtDateShort(i.tanggal) : '-'}</td>
     <td>${escapeHtml(i.noFaktur)}</td>
+    <td>${escapeHtml(i.kodePelanggan)}</td>
     <td>${escapeHtml(i.customer)}</td>
     <td>${fmtRupiah(i.nilaiFaktur)}</td>
     <td>${fmtRupiah(i.sisaSaldo)}</td>
@@ -3576,8 +3581,8 @@ function renderARCompanyDrillTable(ar) {
   </tr>`).join('');
 
   document.getElementById('tblARCompanyDrill').innerHTML = `
-    <thead><tr><th>Tanggal Faktur</th><th>No Faktur</th><th>Nama Customer</th><th>Nilai Faktur</th><th>Sisa Saldo Piutang</th><th>Aging</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="6" class="empty-row">${q ? 'Tidak ada faktur yang cocok.' : 'Tidak ada data faktur.'}</td></tr>`}</tbody>
+    <thead><tr><th>Tanggal Faktur</th><th>No Faktur</th><th>Kode Pelanggan</th><th>Nama Customer</th><th>Nilai Faktur</th><th>Sisa Saldo Piutang</th><th>Aging</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="7" class="empty-row">${q ? 'Tidak ada faktur yang cocok.' : 'Tidak ada data faktur.'}</td></tr>`}</tbody>
   `;
 
   const pagHtml = makePagBtns('pagARCompanyDrill', arCompanyDrillPage, totalPages, p => { arCompanyDrillPage = p; renderARCompanyDrillTable(ar); });
@@ -3606,8 +3611,8 @@ function renderARTable(ar) {
     const shown = belumLunas.slice((page-1)*PAGE, page*PAGE);
     const pagHtml = makePagBtns('pagAR', page, totalPages, p => { page = p; render(); });
     document.getElementById('tblAR').outerHTML = `<table class="data-table" id="tblAR">
-      <thead><tr><th>No Faktur</th><th>Customer</th><th>Company</th><th>Nilai Faktur</th><th>Sisa Saldo</th><th>Aging</th><th>Kategori</th></tr></thead>
-      <tbody>${shown.length ? shown.map(i => `<tr><td>${escapeHtml(i.noFaktur)}</td><td>${escapeHtml(i.customer)}</td><td>${escapeHtml(i.company)}</td><td>${fmtRupiah(i.nilaiFaktur)}</td><td>${fmtRupiah(i.sisaSaldo)}</td><td>${escapeHtml(i.aging)}</td><td>${escapeHtml(i.kategori)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty-row">Tidak ada piutang yang cocok.</td></tr>'}</tbody>
+      <thead><tr><th>No Faktur</th><th>Kode Pelanggan</th><th>Customer</th><th>Company</th><th>Nilai Faktur</th><th>Sisa Saldo</th><th>Aging</th><th>Kategori</th></tr></thead>
+      <tbody>${shown.length ? shown.map(i => `<tr><td>${escapeHtml(i.noFaktur)}</td><td>${escapeHtml(i.kodePelanggan)}</td><td>${escapeHtml(i.customer)}</td><td>${escapeHtml(i.company)}</td><td>${fmtRupiah(i.nilaiFaktur)}</td><td>${fmtRupiah(i.sisaSaldo)}</td><td>${escapeHtml(i.aging)}</td><td>${escapeHtml(i.kategori)}</td></tr>`).join('') : '<tr><td colspan="8" class="empty-row">Tidak ada piutang yang cocok.</td></tr>'}</tbody>
     </table>`;
     const pagEl = document.getElementById('pagAR');
     if (pagEl) { pagEl.innerHTML = pagHtml; attachPagBtns('pagAR', p => { page = p; render(); }); }

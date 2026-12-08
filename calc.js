@@ -133,6 +133,7 @@ function normalizeGrandData(rows) {
     orderDate: toDate(r['Order Date']),
     noInvoice: toStr(r['No Invoice']),
     payment: toStr(r['Payment']),
+    kodePelanggan: toStr(r['Kode Pelanggan']),
     customer: toStr(r['Customer']).toUpperCase(),
     kodeBarang: toStr(r['Kode Barang']).toUpperCase(),
     qty: toNumber(r['Quantity']),
@@ -728,6 +729,7 @@ function normalizeRevSum(revRows) {
     return {
       paymentDate: toDate(row[0]),
       noFaktur: toStr(row[1]),
+      kodePelanggan: toStr(row[2]),
       customer: toStr(row[3]).toUpperCase(),
       pelunasan: toNumber(row[4]),
       company: toStr(row[5]).toUpperCase(),
@@ -804,6 +806,7 @@ function buildAR(arRows, totalSales2027) {
     return {
       tanggal: toDate(row[0]),
       noFaktur: toStr(row[1]),
+      kodePelanggan: toStr(row[2]),
       customer: toStr(row[3]).toUpperCase(),
       nilaiFaktur,
       sisaSaldo,
