@@ -224,20 +224,23 @@ function buildYoyComparison(salesSumPrevRows, salesTrend, revTrend, salesSum2027
   // 2027 dihitung langsung dari data (Grand Data 2027 & Rev SUM 2027).
   // 2026 (tahun pembanding) diambil dari ringkasan Sales SUM sheet 2026,
   // kolom AS-BB: AV/AX = Rev, AZ/BB = Sales. Index 0-based.
-  const IDX = { AS: 44, AT: 45, AV: 47, AX: 49, AZ: 51, BB: 53 };
+  // Layout Sales SUM sheet 2027: AM/AN = target (idx 38/39, "January"), AO/AP = Rev 2026 (40/41, "January 2026"),
+  // AQ/AR = Rev 2027 (42/43), AS/AT = Sales 2026 (44/45), AU/AV = Sales 2027 (46/47).
   const MONTH_NAMES_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const findRow = (rows, name) => (rows || []).find(r => r.__row && toStr(r.__row[IDX.AS]).toLowerCase() === name.toLowerCase());
+  const findRow = (rows, col, name) => (rows || []).find(r => r.__row && toStr(r.__row[col]).trim().toLowerCase().startsWith(name.toLowerCase()));
+  const allRows = (salesSum2027Rows && salesSum2027Rows.length) ? salesSum2027Rows : (salesSumPrevRows || []);
 
   const months = [];
   for (let m = 0; m < 12; m++) {
-    const prev = findRow(salesSumPrevRows, MONTH_NAMES_EN[m]);
-    const cur = findRow(salesSum2027Rows, MONTH_NAMES_EN[m]); // target 2027 (opsional, kalau diisi di sheet 2027)
+    const tg = findRow(allRows, 38, MONTH_NAMES_EN[m]);
+    const r26 = findRow(allRows, 40, MONTH_NAMES_EN[m] + ' 2026');
+    const s26 = findRow(allRows, 44, MONTH_NAMES_EN[m] + ' 2026');
     months.push({
       monthIdx: m,
       label: MONTH_NAMES_ID[m],
-      targetSalesRevenue: cur ? toNumber(cur.__row[IDX.AT]) : 0,
-      rev2026: prev ? toNumber(prev.__row[IDX.AX]) : 0,
-      sales2026: prev ? toNumber(prev.__row[IDX.BB]) : 0,
+      targetSalesRevenue: tg ? toNumber(tg.__row[39]) : 0,
+      rev2026: r26 ? toNumber(r26.__row[41]) : 0,
+      sales2026: s26 ? toNumber(s26.__row[45]) : 0,
       rev2027: (revTrend.monthly[m] || {}).value || 0,
       sales2027: (salesTrend.monthly[m] || {}).value || 0,
     });

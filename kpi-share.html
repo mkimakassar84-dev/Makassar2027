@@ -41,27 +41,27 @@ const U=(a,f)=>new Set(a.map(f)).size;
 function pDate(s){if(!s)return null;const mo={jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,aug:7,sep:8,okt:9,oct:9,nov:10,des:11,dec:11};let m=s.match(/(\d{1,2})[-\s]+([A-Za-z]+)[-\s]+(\d{4})/);if(m){const k=mo[m[2].toLowerCase().slice(0,3)];if(k!==undefined)return new Date(+m[3],k,+m[1]);}m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);return null;}
 function csv(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++;}else if(c==='"')q=false;else f+=c;}else if(c==='"')q=true;else if(c===','){row.push(f.trim());f='';}else if(c==='\n'||c==='\r'){if(f||row.length){row.push(f.trim());rows.push(row);}row=[];f='';if(c==='\r'&&t[i+1]==='\n')i++;}else f+=c;}if(f||row.length){row.push(f.trim());rows.push(row);}return rows;}
 const SID_PREV='1_uou6JDGV-Tm80oALMrduuj9ZIVWM1r9ppuQsYq7_qo'; // sheet 2026 (read-only) untuk pembanding tahun lalu
-async function loadPrev(T,mi,isAll,isElapsed,tx,rv){
+async function loadPrev(T,mi,isAll,isElapsed,tx,rv,YR){
   const gg=id=>fetch('https://docs.google.com/spreadsheets/d/'+SID_PREV+'/export?format=csv&gid='+id+'&_='+Date.now()).then(r=>r.ok?r.text():Promise.reject(id));
   const [a,b]=await Promise.all([gg('1703817529'),gg('1062237088')]);
   const gR=csv(a).slice(1),rR=csv(b);
   const pTx=gR.map(r=>({dt:pDate(r[0]),inv:r[1]||'',amt:N(r[6]),isRetur:/^R[-\/]/i.test(r[1]||'')||N(r[6])<0})).filter(t=>t.dt);
   const rh=rR[0],iRd=rh.findIndex(x=>x.includes('Date')),iRp=rh.findIndex(x=>x.toLowerCase().includes('pelunasan'));
   const pRv=rR.slice(1).map(r=>({dt:pDate(r[iRd]),p:N(r[iRp])})).filter(r=>r.dt);
-  const day=T.getDate(),tm=T.getMonth();
+  const pre=T.getFullYear()<YR;const day=pre?31:T.getDate(),tm=pre?11:T.getMonth();
   const inR=dt=>isAll?(dt.getMonth()<tm||(dt.getMonth()===tm&&dt.getDate()<=day)):(dt.getMonth()===mi&&(isElapsed||dt.getDate()<=day));
   const MOn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-  const lastDay=isAll?day:(isElapsed?new Date(T.getFullYear(),mi+1,0).getDate():day);
+  const lastDay=isAll?day:(isElapsed?new Date(YR,mi+1,0).getDate():day);
   const label=isAll?('1 Jan – '+day+' '+MOn[tm]):('1–'+lastDay+' '+MOn[mi]);
   const calc=(t,r)=>{const tt=t.filter(x=>inR(x.dt)),nr=tt.filter(x=>!x.isRetur);return {s:S(tt,x=>x.amt),r:S(r.filter(x=>inR(x.dt)),x=>x.p),i:U(nr,x=>x.inv)};};
-  return {py:T.getFullYear()-1,cy:T.getFullYear(),label,cur:calc(tx,rv),prev:calc(pTx.filter(x=>x.dt.getFullYear()===T.getFullYear()-1),pRv.filter(x=>x.dt.getFullYear()===T.getFullYear()-1)),pn:pTx.length};
+  return {py:YR-1,cy:YR,label,cur:calc(tx,rv),prev:calc(pTx.filter(x=>x.dt.getFullYear()===YR-1),pRv.filter(x=>x.dt.getFullYear()===YR-1)),pn:pTx.length};
 }
 async function load(){
   const g=id=>fetch('https://docs.google.com/spreadsheets/d/'+SID+'/export?format=csv&gid='+id+'&_='+Date.now()).then(r=>r.ok?r.text():Promise.reject(id));
   document.getElementById('status').textContent='Mengambil data\u2027';
   const [gT,rT,sT]=await Promise.all([g('1703817529'),g('1062237088'),g('1234708655')]);
   const gR=csv(gT),rR=csv(rT),sR=csv(sT);
-  const T=new Date(),ts=Iso(T);
+  const T=new Date(),ts=Iso(T);const YR=2027;
   // month param dikirim dari tombol "Bagikan via WhatsApp" di KPI Monitoring —
   // 'all' = Semua Bulan (sama seperti filter di layar), atau index bulan 0-11.
   // Kalau parameter tidak ada (dibuka langsung tanpa lewat dashboard), fallback
@@ -70,7 +70,7 @@ async function load(){
   const monthParam=params.get('month');
   const isAll=monthParam==='all';
   const mi=isAll ? null : (monthParam!==null ? parseInt(monthParam,10) : T.getMonth());
-  const tx=gR.slice(1).map(r=>({dt:pDate(r[0]),inv:r[1],amt:N(r[6]),qty:N(r[5]),kol:N(r[10]),stg:(r[11]||'').toLowerCase(),eks:(r[12]||'').toUpperCase(),sts:r[8]||'',co:r[9]||'',lok:(r[13]||'').trim(),isRetur:/^R[-\/]/i.test(r[1])||N(r[6])<0})).filter(t=>t.dt);
+  const tx=gR.slice(1).map(r=>({dt:pDate(r[0]),inv:r[1],amt:N(r[6]),qty:N(r[5]),kol:N(r[10]),stg:(r[11]||'').toLowerCase(),eks:(r[12]||'').toUpperCase(),sts:r[8]||'',co:r[9]||'',lok:(r[13]||'').trim(),isRetur:/^R[-\/]/i.test(r[1])||N(r[6])<0})).filter(t=>t.dt&&t.dt.getFullYear()===YR);
   const tM=isAll ? tx : tx.filter(t=>t.dt.getMonth()===mi),tD=tM.filter(t=>Iso(t.dt)===ts);
   const sM=S(tM,t=>t.amt),sD=S(tD,t=>t.amt);
   const sMKI=S(tM.filter(t=>t.co==='MKI'),t=>t.amt),sCFN=S(tM.filter(t=>t.co==='CFN'),t=>t.amt);
@@ -89,7 +89,7 @@ async function load(){
   const lkList=Object.entries(lkM).sort((a,b)=>b[1].size-a[1].size);
   const lkAllTime=U(tx.filter(t=>t.lok),t=>t.lok);
   const rh=rR[0],iRd=rh.findIndex(x=>x.includes('Date')),iRp=rh.findIndex(x=>x.toLowerCase().includes('pelunasan')),iRc=rh.findIndex(x=>x.toLowerCase().includes('company'));
-  const rv=rR.slice(1).map(r=>({dt:pDate(r[iRd]),p:N(r[iRp]),co:r[iRc]||''})).filter(r=>r.dt);
+  const rv=rR.slice(1).map(r=>({dt:pDate(r[iRd]),p:N(r[iRp]),co:r[iRc]||''})).filter(r=>r.dt&&r.dt.getFullYear()===YR);
   const rM=isAll ? S(rv,r=>r.p) : S(rv.filter(r=>r.dt.getMonth()===mi),r=>r.p),rD=S(rv.filter(r=>Iso(r.dt)===ts),r=>r.p);
   const rMKI=isAll ? S(rv.filter(r=>r.co==='MKI'),r=>r.p) : S(rv.filter(r=>r.dt.getMonth()===mi&&r.co==='MKI'),r=>r.p),rCFN=isAll ? S(rv.filter(r=>r.co==='CFN'),r=>r.p) : S(rv.filter(r=>r.dt.getMonth()===mi&&r.co==='CFN'),r=>r.p);
   const rDMKI=S(rv.filter(r=>Iso(r.dt)===ts&&r.co==='MKI'),r=>r.p),rDCFN=S(rv.filter(r=>Iso(r.dt)===ts&&r.co==='CFN'),r=>r.p);
@@ -98,16 +98,16 @@ async function load(){
   // Target Sales/Revenue bulan berjalan: sheet Sales SUM, kolom AS (nama
   // bulan, index 44) & AT (target, index 45). Tidak ada target untuk "Semua Bulan".
   const MO_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const targetRow=isAll ? null : sR.find(r=>(r[44]||'').trim().toLowerCase()===MO_EN[mi].toLowerCase());
-  const targetSM=targetRow?N(targetRow[45]):0;
+  const targetRow=isAll ? null : sR.find(r=>(r[38]||'').trim().toLowerCase()===MO_EN[mi].toLowerCase());
+  const targetSM=targetRow?N(targetRow[39]):0;
   // Target 1 tahun (jumlah target semua bulan) — dipakai khusus saat "Semua Bulan" dipilih.
-  const annualTarget=S(MO_EN.map(name=>sR.find(r=>(r[44]||'').trim().toLowerCase()===name.toLowerCase())).filter(Boolean),r=>N(r[45]));
-  const daysInMonth=isAll ? null : new Date(T.getFullYear(),mi+1,0).getDate();
+  const annualTarget=S(MO_EN.map(name=>sR.find(r=>(r[38]||'').trim().toLowerCase()===name.toLowerCase())).filter(Boolean),r=>N(r[39]));
+  const daysInMonth=isAll ? null : new Date(YR,mi+1,0).getDate();
   const TARGET_INVOICE=280;
   // Bulan yang sudah lewat (bukan "Semua Bulan" dan bukan bulan berjalan) —
   // kolom "Target Hari Ini"/"Target Harian" tidak relevan lagi untuk laporan ini.
-  const isElapsed = !isAll && mi < T.getMonth();
-  let cmp=null;try{cmp=await loadPrev(T,mi,isAll,isElapsed,tx,rv);}catch(e){console.warn('pembanding tahun lalu gagal',e);}
+  const isElapsed = !isAll && (T.getFullYear()<YR || (T.getFullYear()===YR && mi < T.getMonth()));
+  let cmp=null;try{cmp=await loadPrev(T,mi,isAll,isElapsed,tx,rv,YR);}catch(e){console.warn('pembanding tahun lalu gagal',e);}
   return {cmp,T,ts,mi,isAll,isElapsed,sM,sD,sMKI,sCFN,sDMKI,sDCFN,iM,iD,iMKI,iCFN,iDMKI,iDCFN,rM,rD,rMKI,rCFN,rDMKI,rDCFN,oPct,oDpct,oH,oT,oDh,oDt,qty,kol,lkList,lkTot:Object.keys(lkM).length,lkAllTime,col,colD,targetSM,annualTarget,daysInMonth,TARGET_INVOICE};
 }
 /*DECOR*/
@@ -139,7 +139,7 @@ function draw(d){
   cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px Inter,sans-serif';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
   cx.fillStyle='#fff';cx.font='800 28px "Plus Jakarta Sans"';cx.fillText('Dashboard Kinerja Bisnis MKI Makassar 2027',44,74);
   cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 18px Inter,sans-serif';cx.textAlign='right';
-  cx.fillText(d.isElapsed ? (MO[d.mi]+' '+d.T.getFullYear()) : (DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()),W-44,62);cx.textAlign='left';
+  cx.fillText(d.isElapsed ? (MO[d.mi]+' 2027') : (DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()),W-44,62);cx.textAlign='left';
   function bar(x,y,w,p,t){const h=p>=(t||100);cx.fillStyle='#e3e6ee';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=h?'#1fa971':'#d64550';cx.fillRect(x,y,f,7);}}
   function bdg(x,y,p,t){const h=p>=(t||100);const s=h?'\u2713 TARGET HIT':'\u26a0 BELUM ACHIEVE';cx.font='bold 13px Inter,sans-serif';const bw=cx.measureText(s).width+20;cx.fillStyle=h?'#dff3ea':'#fbe3e5';cx.fillRect(x,y,bw,24);cx.fillStyle=h?'#137a52':'#a8222c';cx.fillText(s,x+10,y+16);}
   // Versi 3-tingkat (dipakai khusus Sales/Revenue/Invoice): merah <65%, kuning
@@ -266,7 +266,7 @@ function draw(d){
 function cap(d){
   const DY=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
   const MO=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  if(d.isElapsed) return '\ud83d\udcca *Report Capaian Bulan '+MO[d.mi]+'*';
+  if(d.isElapsed) return '\ud83d\udcca *Report Capaian Bulan '+MO[d.mi]+' 2027*';
   return '\ud83d\udcca *Report '+DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()+'*';
 }
 async function main(){
