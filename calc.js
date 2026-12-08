@@ -365,15 +365,168 @@ const WILAYAH_TO_PROVINCE = {
   'JAKARTA':'IDJK','SURABAYA':'IDJI','SAMARINDA':'IDKI','BALIKPAPAN':'IDKI','BERAU':'IDKI','BELITUNG':'IDBB',
 };
 
+// Daftar lengkap kabupaten/kota dari sheet Cust Analysis kolom G (KABUPATEN), dikelompokkan per provinsi.
+// Papua Barat Daya / Papua Selatan / Tengah / Pegunungan digabung ke peta induknya (IDPB / IDPA) karena peta SVG hanya punya 34 provinsi lama.
+Object.assign(WILAYAH_TO_PROVINCE, {
+  'BOLAANG MONGONDOW':'IDSA',
+  'BOLAANG MONGONDOW SELATAN':'IDSA',
+  'BOLAANG MONGONDOW TIMUR':'IDSA',
+  'BOLAANG MONGONDOW UTARA':'IDSA',
+  'KEPULAUAN SANGIHE':'IDSA',
+  'KEPULAUAN SIAU TAGULANDANG BIARO':'IDSA',
+  'KEPULAUAN TALAUD':'IDSA',
+  'MINAHASA':'IDSA',
+  'MINAHASA SELATAN':'IDSA',
+  'MINAHASA TENGGARA':'IDSA',
+  'MINAHASA UTARA':'IDSA',
+  'BITUNG':'IDSA',
+  'KOTAMOBAGU':'IDSA',
+  'MANADO':'IDSA',
+  'TOMOHON':'IDSA',
+  'BOALEMO':'IDGO',
+  'BONE BOLANGO':'IDGO',
+  'GORONTALO':'IDGO',
+  'GORONTALO UTARA':'IDGO',
+  'POHUWATO':'IDGO',
+  'BANGGAI':'IDST',
+  'BANGGAI KEPULAUAN':'IDST',
+  'BANGGAI LAUT':'IDST',
+  'BUOL':'IDST',
+  'DONGGALA':'IDST',
+  'MOROWALI':'IDST',
+  'MOROWALI UTARA':'IDST',
+  'PARIGI MOUTONG':'IDST',
+  'POSO':'IDST',
+  'SIGI':'IDST',
+  'TOJO UNA-UNA':'IDST',
+  'TOLI-TOLI':'IDST',
+  'PALU':'IDST',
+  'MAJENE':'IDSR',
+  'MAMASA':'IDSR',
+  'MAMUJU':'IDSR',
+  'MAMUJU TENGAH':'IDSR',
+  'PASANGKAYU':'IDSR',
+  'POLEWALI MANDAR':'IDSR',
+  'BANTAENG':'IDSN',
+  'BARRU':'IDSN',
+  'BONE':'IDSN',
+  'BULUKUMBA':'IDSN',
+  'ENREKANG':'IDSN',
+  'GOWA':'IDSN',
+  'JENEPONTO':'IDSN',
+  'KEPULAUAN SELAYAR':'IDSN',
+  'LUWU':'IDSN',
+  'LUWU TIMUR':'IDSN',
+  'LUWU UTARA':'IDSN',
+  'MAROS':'IDSN',
+  'PANGKEP':'IDSN',
+  'PINRANG':'IDSN',
+  'SIDRAP':'IDSN',
+  'SINJAI':'IDSN',
+  'SOPPENG':'IDSN',
+  'TAKALAR':'IDSN',
+  'TANA TORAJA':'IDSN',
+  'TORAJA UTARA':'IDSN',
+  'WAJO':'IDSN',
+  'MAKASSAR':'IDSN',
+  'PALOPO':'IDSN',
+  'PARE-PARE':'IDSN',
+  'BOMBANA':'IDSG',
+  'BUTON':'IDSG',
+  'BUTON SELATAN':'IDSG',
+  'BUTON TENGAH':'IDSG',
+  'BUTON UTARA':'IDSG',
+  'KOLAKA':'IDSG',
+  'KOLAKA TIMUR':'IDSG',
+  'KOLAKA UTARA':'IDSG',
+  'KONAWE':'IDSG',
+  'KONAWE KEPULAUAN':'IDSG',
+  'KONAWE SELATAN':'IDSG',
+  'KONAWE UTARA':'IDSG',
+  'MUNA':'IDSG',
+  'MUNA BARAT':'IDSG',
+  'WAKATOBI':'IDSG',
+  'BAUBAU':'IDSG',
+  'KENDARI':'IDSG',
+  'BURU':'IDMA',
+  'BURU SELATAN':'IDMA',
+  'KEPULAUAN ARU':'IDMA',
+  'KEPULAUAN TANIMBAR':'IDMA',
+  'MALUKU BARAT DAYA':'IDMA',
+  'MALUKU TENGAH':'IDMA',
+  'MALUKU TENGGARA':'IDMA',
+  'SERAM BAGIAN BARAT':'IDMA',
+  'SERAM BAGIAN TIMUR':'IDMA',
+  'AMBON':'IDMA',
+  'TUAL':'IDMA',
+  'HALMAHERA BARAT':'IDMU',
+  'HALMAHERA SELATAN':'IDMU',
+  'HALMAHERA TENGAH':'IDMU',
+  'HALMAHERA TIMUR':'IDMU',
+  'HALMAHERA UTARA':'IDMU',
+  'KEPULAUAN SULA':'IDMU',
+  'PULAU MOROTAI':'IDMU',
+  'PULAU TALIABU':'IDMU',
+  'TERNATE':'IDMU',
+  'TIDORE KEPULAUAN':'IDMU',
+  'BIAK NUMFOR':'IDPA',
+  'JAYAPURA':'IDPA',
+  'KEEROM':'IDPA',
+  'KEPULAUAN YAPEN':'IDPA',
+  'MAMBERAMO RAYA':'IDPA',
+  'SARMI':'IDPA',
+  'SUPIORI':'IDPA',
+  'WAROPEN':'IDPA',
+  'FAKFAK':'IDPB',
+  'KAIMANA':'IDPB',
+  'MANOKWARI':'IDPB',
+  'MANOKWARI SELATAN':'IDPB',
+  'PEGUNUNGAN ARFAK':'IDPB',
+  'TELUK BINTUNI':'IDPB',
+  'TELUK WONDAMA':'IDPB',
+  'MAYBRAT':'IDPB',
+  'RAJA AMPAT':'IDPB',
+  'SORONG':'IDPB',
+  'SORONG SELATAN':'IDPB',
+  'TAMBRAUW':'IDPB',
+  'ASMAT':'IDPA',
+  'BOVEN DIGOEL':'IDPA',
+  'MAPPI':'IDPA',
+  'MERAUKE':'IDPA',
+  'DEIYAI':'IDPA',
+  'DOGIYAI':'IDPA',
+  'INTAN JAYA':'IDPA',
+  'MIMIKA':'IDPA',
+  'NABIRE':'IDPA',
+  'PANIAI':'IDPA',
+  'PUNCAK':'IDPA',
+  'PUNCAK JAYA':'IDPA',
+  'JAYAWIJAYA':'IDPA',
+  'LANNY JAYA':'IDPA',
+  'MAMBERAMO TENGAH':'IDPA',
+  'NDUGA':'IDPA',
+  'PEGUNUNGAN BINTANG':'IDPA',
+  'TOLIKARA':'IDPA',
+  'YAHUKIMO':'IDPA',
+  'YALIMO':'IDPA'
+});
+
 /**
  * Mengagregasi data zona per Kabupaten/Kota (wilayahData) ke tingkat provinsi
  * untuk ditampilkan di peta Indonesia. Total invoice tiap provinsi = jumlah
  * total invoice seluruh kabupaten/kota yang match, lalu diklasifikasi zona
  * pakai threshold yang SAMA dengan zoneOf() supaya konsisten.
  */
-function buildProvinceZones(wilayahData) {
+function buildProvinceZones(wilayahData, kabupatenMaster) {
   const byProvince = {};
-  wilayahData.forEach(w => {
+  // Semua kabupaten di sheet Cust Analysis kolom G ikut dihitung di provinsinya,
+  // walau belum ada invoice (total 0) — supaya peta menampilkan seluruh wilayah cakupan.
+  const present = new Set(wilayahData.map(w => w.nama));
+  const wilayahAll = wilayahData.slice();
+  (kabupatenMaster || []).forEach(nama => {
+    if (nama && !present.has(nama) && WILAYAH_TO_PROVINCE[nama]) { present.add(nama); wilayahAll.push({ nama, total: 0 }); }
+  });
+  wilayahAll.forEach(w => {
     const code = WILAYAH_TO_PROVINCE[w.nama];
     if (!code) return;
     if (!byProvince[code]) byProvince[code] = { code, total: 0, wilayahCount: 0, wilayahList: [] };
@@ -673,11 +826,18 @@ function buildDelivery(transactions) {
   };
 
   const byEkspedisi = Array.from(groupBy(tx2027, t => t.statusEkspedisi || 'TIDAK TERCATAT').entries())
-    .map(([nama, items]) => ({
-      nama, count: items.length,
-      pct: total > 0 ? (items.length / total) * 100 : 0,
-      qty: sum(items, i => i.qty), koli: sum(items, i => i.koli),
-    }))
+    .map(([nama, items]) => {
+      const monthly = MONTH_NAMES_ID.map((label, idx) => {
+        const monthItems = items.filter(i => i.orderDate && i.orderDate.getMonth() === idx);
+        return { monthIdx: idx, label, amount: sum(monthItems, i => i.amount), count: monthItems.length };
+      });
+      return {
+        nama, count: items.length,
+        pct: total > 0 ? (items.length / total) * 100 : 0,
+        qty: sum(items, i => i.qty), koli: sum(items, i => i.koli),
+        monthly,
+      };
+    })
     .sort((a, b) => b.count - a.count);
 
   const handCarryCount = tx2027.filter(t => t.statusEkspedisi.toUpperCase().includes('HAND CARRY')).length;
@@ -861,6 +1021,31 @@ function buildAR(arRows, totalSales2027) {
 /* ==========================================================================
    POIN 9 — FREKUENSI CUSTOMER, CHURN 2 BULAN, TOP 10 CUSTOMER
    ========================================================================== */
+// Jumlah CUSTOMER UNIK (bukan invoice) yang bertransaksi per bulan/kuartal —
+// dipakai Section 06 (Performa Wilayah, seluruh wilayah) dan Section 10
+// (Frekuensi Customer). Satu customer yang beli di beberapa bulan dihitung
+// unik di TIAP bulan tersebut (bukan cuma sekali di bulan pertama), karena
+// yang diukur adalah "berapa customer aktif bulan ini", bukan customer baru.
+function buildCustomerUnikTrend(transactions) {
+  const tx2026 = filterYear(transactions, CURRENT_YEAR);
+  const perBulan = MONTH_NAMES_ID.map((label, idx) => {
+    const custSet = new Set();
+    tx2026.forEach(t => {
+      if (t.customer && t.orderDate && t.orderDate.getMonth() === idx) custSet.add(t.customer);
+    });
+    return { monthIdx: idx, label, customerUnik: custSet.size };
+  });
+  const perKuartal = [1, 2, 3, 4].map(q => {
+    const monthIdxs = [0,1,2,3,4,5,6,7,8,9,10,11].filter(mi => QUARTER_OF_MONTH[mi] === q);
+    const custSet = new Set();
+    tx2026.forEach(t => {
+      if (t.customer && t.orderDate && monthIdxs.includes(t.orderDate.getMonth())) custSet.add(t.customer);
+    });
+    return { quarter: q, label: `Kuartal ${q}`, customerUnik: custSet.size };
+  });
+  return { perBulan, perKuartal };
+}
+
 function buildCustomerFrequency(transactions, asOfDate = TODAY) {
   const tx2027 = filterYear(transactions, CURRENT_YEAR);
 
@@ -1512,7 +1697,9 @@ function computeAllMetrics(sheetData) {
   const revenueByCompany = buildRevenueByCompany(revRows);
   const salesToRevenueRatio = buildSalesToRevenueRatio(salesTrend.monthly, revTrend.monthly);
   const zonaWilayah = buildZonaWilayah(kpiRows, transactions);
-  zonaWilayah.provinceZones = buildProvinceZones(zonaWilayah.wilayahData);
+  const kabupatenMaster = ((sheetData.custAnalysis && sheetData.custAnalysis.rows) || [])
+    .map(r => toStr((r.__row || [])[6]).trim().toUpperCase()).filter(Boolean);
+  zonaWilayah.provinceZones = buildProvinceZones(zonaWilayah.wilayahData, kabupatenMaster);
   const topProducts = buildTopProducts(transactions);
   const stock = buildStock(stockRows, transactions);
   const poGudang = buildPoGudang(poRows);
@@ -1520,6 +1707,7 @@ function computeAllMetrics(sheetData) {
   const ar = buildAR(arRows, invoiceCustomerSummary.totalSales);
   const returnComplaint = buildReturnComplaint(sheetData.retur ? sheetData.retur.rows : [], sheetData.complaint, invoiceCustomerSummary.totalSales);
   const customerFrequency = buildCustomerFrequency(transactions);
+  const customerUnikTrend = buildCustomerUnikTrend(transactions);
   const fiberOptic1Core = buildFiberOptic1Core(transactions);
   const invoiceTargetKpi = buildInvoiceTargetFromKpiSheet(kpiRows);
   const kpiPersonel = computeKpiPersonelMetrics(
@@ -1530,7 +1718,7 @@ function computeAllMetrics(sheetData) {
   return {
     transactions, salesTrend, revTrend, revAllNormalized, invoiceCustomerSummary, yoyComparison,
     salesByCompany, revenueByCompany, salesToRevenueRatio, zonaWilayah,
-    topProducts, stock, poGudang, delivery, ar, customerFrequency, fiberOptic1Core, invoiceTargetKpi,
+    topProducts, stock, poGudang, delivery, ar, customerFrequency, customerUnikTrend, fiberOptic1Core, invoiceTargetKpi,
     kpiPersonel, returnComplaint,
     generatedAt: new Date(),
   };

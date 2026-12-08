@@ -65,6 +65,7 @@ const SHEET_TABS = {
   kpiMonitor:  { name: 'KPI MONITORING',  gid: '64738765',   headerRow: 1 },
   stock:       { name: 'Stock GD MKS',    gid: '507949843',  headerRow: 2 },
   poGudang:    { name: 'PO Gudang',       gid: '2047354384', headerRow: 1 },
+  custAnalysis:{ name: 'Cust Analysis',  gid: '813384236',  headerRow: 1 },
   retur:       { name: 'FORM RETUR',      gid: '1001612851', headerRow: 1 },
   ar:          { name: 'AR 2027',         gid: '1407414424', headerRow: 1 },
   kpiPersonel: { name: 'DATA_ARCHIVE',    gid: '1890830079', headerRow: 1, sheetId: KPI_SHEET_ID, rawStrings: true },

@@ -2267,6 +2267,7 @@ function renderRatioTable(ratio, mode) {
    SECTION 04 — PERFORMA & ZONA WILAYAH KABUPATEN/KOTA
    ========================================================================== */
 let zonaCoverageMode = 'bulanan';
+let zonaCustUnikMode = 'bulanan';
 let zonaFilter = 'semua'; // semua | hijau | kuning | merah
 let wilayahSearch = '';
 let wilayahTablePage = 1;
@@ -2274,6 +2275,8 @@ const WILAYAH_PAGE_SIZE = 15;
 
 function renderZonaSection(m) {
   const z = m.zonaWilayah;
+  const custTrend = m.customerUnikTrend;
+  const tx2027ForCustUnik = filterYear(m.transactions, CURRENT_YEAR);
   const grandTotalSales = m.invoiceCustomerSummary.totalSales;
   const wilayahMonthlyAgg = buildMonthlyAggByKey(m.transactions, t => t.lokasi);
 
@@ -2309,13 +2312,34 @@ function renderZonaSection(m) {
     <div class="panel">
       <h3>Coverage Area by Invoice</h3>
       <div class="panel-head">
-        <p class="panel-note">Jumlah wilayah yang memiliki transaksi (invoice &gt; 0) pada periode tersebut.</p>
+        <p class="panel-note">Jumlah wilayah yang memiliki transaksi (invoice &gt; 0) pada periode tersebut. Klik salah satu batang untuk melihat daftar wilayahnya.</p>
         <div class="toggle-group" id="zonaCoverageToggle">
           <button class="toggle-btn active" data-mode="bulanan">Per Bulan</button>
           <button class="toggle-btn" data-mode="kuartal">Per Kuartal</button>
         </div>
       </div>
       <div class="chart-wrap"><canvas id="chartCoverage"></canvas></div>
+      <div id="coverageDrillPanel" class="drill-panel hidden">
+        <h4 class="sub-heading" id="coverageDrillTitle"></h4>
+        <div class="chip-list" id="coverageDrillList"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Customer Unik by Transaksi</h3>
+      <div class="panel-head">
+        <p class="panel-note">Jumlah customer unik (seluruh wilayah) yang bertransaksi pada periode tersebut. Klik salah satu batang untuk lihat rincian per wilayah.</p>
+        <div class="toggle-group" id="zonaCustUnikToggle">
+          <button class="toggle-btn active" data-mode="bulanan">Per Bulan</button>
+          <button class="toggle-btn" data-mode="kuartal">Per Kuartal</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartZonaCustUnik"></canvas></div>
+      <div id="custUnikDrillPanel" class="drill-panel hidden">
+        <h4 class="sub-heading" id="custUnikDrillTitle"></h4>
+        <table class="data-table" id="tblCustUnikDrill"></table>
+        <div class="pagination" id="pagCustUnikDrill"></div>
+      </div>
     </div>
 
     <div class="panel">
@@ -2391,10 +2415,20 @@ function renderZonaSection(m) {
   document.getElementById('s4').innerHTML = html;
 
   renderCoverageChart(z, zonaCoverageMode);
+  renderZonaCustUnikChart(custTrend, zonaCustUnikMode, tx2027ForCustUnik);
   renderZonaDistChart(z);
   renderTop10WilayahChart(z);
   renderIndonesiaMap(z);
   renderWilayahTable(z, zonaFilter, grandTotalSales, wilayahMonthlyAgg);
+
+  document.querySelectorAll('#zonaCustUnikToggle .toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#zonaCustUnikToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      zonaCustUnikMode = btn.dataset.mode;
+      renderZonaCustUnikChart(custTrend, zonaCustUnikMode, tx2027ForCustUnik);
+    });
+  });
 
   document.querySelectorAll('#zonaCoverageToggle .toggle-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2426,6 +2460,75 @@ function renderZonaSection(m) {
   }
 }
 
+function renderZonaCustUnikChart(custTrend, mode, tx2027) {
+  const data = mode === 'bulanan'
+    ? custTrend.perBulan.map(x => ({ label: MONTH_NAMES_SHORT_ID[x.monthIdx], ...x }))
+    : custTrend.perKuartal;
+  makeChart('chartZonaCustUnik', {
+    type: 'bar',
+    data: { labels: data.map(x => x.label), datasets: [{ label: 'Customer Unik', data: data.map(x => x.customerUnik), backgroundColor: PALETTE.terra, borderRadius: 4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (evt, els) => { if (els.length) showZonaCustUnikDrilldown(tx2027, mode, els[0].index); },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtNum(ctx.parsed.y) + ' customer' } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
+    },
+  });
+  document.getElementById('custUnikDrillPanel').classList.add('hidden');
+}
+
+let custUnikDrillRows = [];
+let custUnikDrillPage = 1;
+const CUST_UNIK_DRILL_PAGE_SIZE = 15;
+
+function showZonaCustUnikDrilldown(tx2027, mode, index) {
+  const panel = document.getElementById('custUnikDrillPanel');
+  let monthIdxs, periodLabel;
+  if (mode === 'bulanan') {
+    monthIdxs = [index];
+    periodLabel = MONTH_NAMES_ID[index];
+  } else {
+    const q = index + 1;
+    monthIdxs = [0,1,2,3,4,5,6,7,8,9,10,11].filter(mi => QUARTER_OF_MONTH[mi] === q);
+    periodLabel = `Kuartal ${q}`;
+  }
+  const rowsInPeriod = tx2027.filter(t => t.orderDate && monthIdxs.includes(t.orderDate.getMonth()));
+
+  const byWilayah = {};
+  rowsInPeriod.forEach(t => {
+    const key = t.lokasi || 'TIDAK TERCATAT';
+    if (!byWilayah[key]) byWilayah[key] = { nama: key, customerSet: new Set(), invoiceSet: new Set(), totalSales: 0 };
+    if (t.customer) byWilayah[key].customerSet.add(t.customer);
+    if (t.noInvoice) byWilayah[key].invoiceSet.add(t.noInvoice);
+    byWilayah[key].totalSales += t.amount || 0;
+  });
+  custUnikDrillRows = Object.values(byWilayah)
+    .map(w => ({ nama: w.nama, customerUnik: w.customerSet.size, invoiceUnik: w.invoiceSet.size, totalSales: w.totalSales }))
+    .sort((a, b) => b.customerUnik - a.customerUnik);
+  custUnikDrillPage = 1;
+
+  panel.classList.remove('hidden');
+  document.getElementById('custUnikDrillTitle').textContent = `Customer Unik per Wilayah — ${periodLabel} ${CURRENT_YEAR} (${fmtNum(custUnikDrillRows.length)} wilayah)`;
+  renderZonaCustUnikDrillTable();
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderZonaCustUnikDrillTable() {
+  const PAGE = CUST_UNIK_DRILL_PAGE_SIZE;
+  const rows = custUnikDrillRows;
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if (custUnikDrillPage > totalPages) custUnikDrillPage = totalPages;
+  const shown = rows.slice((custUnikDrillPage - 1) * PAGE, custUnikDrillPage * PAGE);
+
+  document.getElementById('tblCustUnikDrill').innerHTML = `
+    <thead><tr><th>Kabupaten/Kota</th><th>Customer Unik</th><th>Invoice Unik</th><th>Total Sales</th></tr></thead>
+    <tbody>${shown.length ? shown.map(w => `<tr><td>${escapeHtml(w.nama)}</td><td>${fmtNum(w.customerUnik)}</td><td>${fmtNum(w.invoiceUnik)}</td><td>${fmtRupiah(w.totalSales)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty-row">Tidak ada transaksi pada periode ini.</td></tr>'}</tbody>
+  `;
+  const pagHtml = makePagBtns('pagCustUnikDrill', custUnikDrillPage, totalPages, p => { custUnikDrillPage = p; renderZonaCustUnikDrillTable(); });
+  document.getElementById('pagCustUnikDrill').innerHTML = pagHtml;
+  attachPagBtns('pagCustUnikDrill', p => { custUnikDrillPage = p; renderZonaCustUnikDrillTable(); });
+}
+
 function renderCoverageChart(z, mode) {
   const data = mode === 'bulanan' ? z.coveragePerBulan.map(x => ({ label: MONTH_NAMES_SHORT_ID[x.monthIdx], ...x })) : z.coveragePerKuartal;
   makeChart('chartCoverage', {
@@ -2433,10 +2536,35 @@ function renderCoverageChart(z, mode) {
     data: { labels: data.map(x => x.label), datasets: [{ label: 'Jumlah Wilayah Aktif', data: data.map(x => x.coverage), backgroundColor: PALETTE.sage, borderRadius: 4 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: (evt, els) => { if (els.length) showCoverageDrilldown(z, mode, els[0].index); },
       plugins: { legend: { display: false } },
       scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
     },
   });
+  document.getElementById('coverageDrillPanel').classList.add('hidden');
+}
+
+function showCoverageDrilldown(z, mode, index) {
+  const panel = document.getElementById('coverageDrillPanel');
+  let monthIdxs, periodLabel;
+  if (mode === 'bulanan') {
+    monthIdxs = [index];
+    periodLabel = MONTH_NAMES_ID[index];
+  } else {
+    const q = index + 1;
+    monthIdxs = [0,1,2,3,4,5,6,7,8,9,10,11].filter(mi => QUARTER_OF_MONTH[mi] === q);
+    periodLabel = `Kuartal ${q}`;
+  }
+  const active = z.wilayahData
+    .filter(w => monthIdxs.some(mi => w.monthly[mi].invoice > 0))
+    .sort((a, b) => b.total - a.total);
+
+  panel.classList.remove('hidden');
+  document.getElementById('coverageDrillTitle').textContent = `Wilayah Aktif — ${periodLabel} ${CURRENT_YEAR} (${fmtNum(active.length)} wilayah)`;
+  document.getElementById('coverageDrillList').innerHTML = active.length
+    ? active.map(w => `<span class="chip">${escapeHtml(w.nama)}</span>`).join('')
+    : '<span class="chip-empty">Tidak ada wilayah dengan invoice pada periode ini.</span>';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderZonaDistChart(z) {
@@ -3311,7 +3439,15 @@ function renderDeliverySection(m) {
           <input type="text" id="ekspedisiSearch" class="text-input" placeholder="Ketik nama jalur ekspedisi&hellip;" />
         </div>
       </div>
+      <p class="panel-note">Klik nama jalur ekspedisi untuk melihat tren bulanannya.</p>
       <table class="data-table" id="tblEkspedisi"></table>
+      <div id="ekspedisiDrillPanel" class="drill-panel hidden">
+        <h4 class="sub-heading" id="ekspedisiDrillTitle"></h4>
+        <div class="two-col">
+          <div class="chart-wrap chart-wrap-sm"><canvas id="chartEkspedisiDrillAmount"></canvas></div>
+          <div class="chart-wrap chart-wrap-sm"><canvas id="chartEkspedisiDrillCount"></canvas></div>
+        </div>
+      </div>
     </div>
   `;
   document.getElementById('s7').innerHTML = html;
@@ -3352,6 +3488,7 @@ function renderEkspedisiChart(d) {
 }
 
 let ekspedisiSearch = '';
+let ekspedisiDrillSelected = null;
 
 function renderEkspedisiTable(d) {
   const PAGE = 15;
@@ -3368,7 +3505,7 @@ function renderEkspedisiTable(d) {
     const pagHtml = makePagBtns('pagEkspedisi', page, totalPages, p => { page = p; render(); });
     document.getElementById('tblEkspedisi').outerHTML = `<table class="data-table" id="tblEkspedisi">
       <thead><tr><th>Jalur Ekspedisi</th><th>Jumlah</th><th>Persentase</th><th>Quantity</th><th>Koli</th></tr></thead>
-      <tbody>${shown.length ? shown.map(e => `<tr><td>${escapeHtml(e.nama)}</td><td>${fmtNum(e.count)}</td><td>${fmtPct(e.pct)}</td><td>${fmtNum(e.qty)}</td><td>${fmtNum(e.koli)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-row">Tidak ada jalur ekspedisi yang cocok.</td></tr>'}</tbody>
+      <tbody>${shown.length ? shown.map(e => `<tr class="clickable-row${e.nama === ekspedisiDrillSelected ? ' row-selected' : ''}" data-ekspedisi="${escapeHtml(e.nama)}"><td>${escapeHtml(e.nama)}</td><td>${fmtNum(e.count)}</td><td>${fmtPct(e.pct)}</td><td>${fmtNum(e.qty)}</td><td>${fmtNum(e.koli)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-row">Tidak ada jalur ekspedisi yang cocok.</td></tr>'}</tbody>
     </table>`;
     const pagEl = document.getElementById('pagEkspedisi');
     if (pagEl) { pagEl.innerHTML = pagHtml; attachPagBtns('pagEkspedisi', p => { page = p; render(); }); }
@@ -3380,8 +3517,59 @@ function renderEkspedisiTable(d) {
       document.getElementById('tblEkspedisi').insertAdjacentElement('afterend', wrap);
       attachPagBtns('pagEkspedisi', p => { page = p; render(); });
     }
+
+    document.querySelectorAll('#tblEkspedisi tbody tr[data-ekspedisi]').forEach(tr => {
+      tr.addEventListener('click', () => showEkspedisiDrilldown(d, tr.dataset.ekspedisi));
+    });
+
+    if (ekspedisiDrillSelected && !items.some(e => e.nama === ekspedisiDrillSelected)) {
+      document.getElementById('ekspedisiDrillPanel').classList.add('hidden');
+      ekspedisiDrillSelected = null;
+    }
   };
   render();
+}
+
+function showEkspedisiDrilldown(d, nama) {
+  ekspedisiDrillSelected = nama;
+  const eks = d.byEkspedisi.find(e => e.nama === nama);
+  if (!eks) return;
+
+  document.querySelectorAll('#tblEkspedisi tbody tr[data-ekspedisi]').forEach(tr => {
+    tr.classList.toggle('row-selected', tr.dataset.ekspedisi === nama);
+  });
+
+  const panel = document.getElementById('ekspedisiDrillPanel');
+  panel.classList.remove('hidden');
+  document.getElementById('ekspedisiDrillTitle').textContent = `Tren Bulanan — ${nama}`;
+
+  makeChart('chartEkspedisiDrillAmount', {
+    type: 'bar',
+    data: {
+      labels: MONTH_NAMES_SHORT_ID,
+      datasets: [{ label: 'Nilai Kiriman', data: eks.monthly.map(mo => mo.amount), backgroundColor: PALETTE.terra, borderRadius: 4 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtRupiah(ctx.parsed.y) } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
+    },
+  });
+
+  makeChart('chartEkspedisiDrillCount', {
+    type: 'line',
+    data: {
+      labels: MONTH_NAMES_SHORT_ID,
+      datasets: [{ label: 'Jumlah Kiriman', data: eks.monthly.map(mo => mo.count), borderColor: PALETTE.sage, backgroundColor: PALETTE.sage, tension: 0.3 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtNum(ctx.parsed.y) + ' kiriman' } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
+    },
+  });
+
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 /* ==========================================================================
@@ -3414,9 +3602,13 @@ function renderARSection(m) {
     </div>
 
     <div class="panel">
-      <h3>Piutang dengan Aging diatas 60 Hari</h3>
-      <p class="panel-note">Total <strong>${fmtNum(ar.piutangDiatas60Hari.length)}</strong> faktur dengan sisa saldo piutang diatas 60 hari, senilai <strong>${fmtRupiah(ar.totalPiutangDiatas60Hari)}</strong>.</p>
+      <h3>Umur Piutang</h3>
+      <p class="panel-note">Total <strong>${fmtNum(ar.piutangDiatas60Hari.length)}</strong> faktur dengan sisa saldo piutang diatas 60 hari, senilai <strong>${fmtRupiah(ar.totalPiutangDiatas60Hari)}</strong>. Klik salah satu batang untuk melihat daftar customer belum lunas di kategori aging tersebut.</p>
       <div class="chart-wrap"><canvas id="chartAging"></canvas></div>
+      <div id="agingDrillPanel" class="drill-panel hidden">
+        <h4 class="sub-heading" id="agingDrillTitle"></h4>
+        <table class="data-table" id="tblAgingDrill"></table>
+      </div>
     </div>
 
     <div class="panel">
@@ -3460,9 +3652,22 @@ function renderARSection(m) {
     </div>
 
     <div class="panel">
+      <h3>Sisa Piutang Belum Lunas per Bulan Faktur (${CURRENT_YEAR})</h3>
+      <p class="panel-note">Menunjukkan sisa saldo piutang yang masih belum lunas, dikelompokkan per bulan tanggal faktur. Klik salah satu batang untuk memfilter tabel di bawah ke bulan tersebut.</p>
+      <div class="chart-wrap"><canvas id="chartARMonthly"></canvas></div>
+    </div>
+
+    <div class="panel">
       <h3>Daftar Piutang Belum Lunas (diurutkan dari Aging tertinggi)</h3>
       <p class="panel-note" id="arTableNote"></p>
       <div class="panel-head daily-perf-controls" style="margin-bottom:12px;">
+        <div class="filter-field">
+          <label for="arMonthFilter">Bulan Faktur</label>
+          <select id="arMonthFilter" class="select-input">
+            <option value="semua" ${arMonthFilter === 'semua' ? 'selected' : ''}>Semua Bulan</option>
+            ${MONTH_NAMES_ID.map((mo, i) => `<option value="${i}" ${String(i) === String(arMonthFilter) ? 'selected' : ''}>${mo} ${CURRENT_YEAR}</option>`).join('')}
+          </select>
+        </div>
         <div class="filter-field filter-field-grow">
           <label for="arSearch">Cari Customer / No Invoice</label>
           <input type="text" id="arSearch" class="text-input" placeholder="Ketik nama customer atau no invoice&hellip;" />
@@ -3475,6 +3680,7 @@ function renderARSection(m) {
 
   renderAgingChart(ar);
   renderARByCompanyChart(ar);
+  renderARMonthlyChart(ar);
   renderARTable(ar);
 
   document.querySelectorAll('.company-card[data-company]').forEach(card => {
@@ -3484,6 +3690,9 @@ function renderARSection(m) {
   if (arCompanyDrillSelected) {
     showARCompanyDrilldown(ar, arCompanyDrillSelected);
   }
+
+  const arMonthFilterEl = document.getElementById('arMonthFilter');
+  if (arMonthFilterEl) arMonthFilterEl.addEventListener('change', (e) => setARMonthFilter(ar, e.target.value));
 
   const arSearchEl = document.getElementById('arSearch');
   if (arSearchEl) {
@@ -3504,6 +3713,7 @@ function renderAgingChart(ar) {
     data: { labels: sorted.map(b => b.kategori), datasets: [{ label: 'Sisa Saldo Piutang', data: sorted.map(b => b.sisaSaldo), backgroundColor: PALETTE.red, borderRadius: 4 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: (evt, els) => { if (els.length) showAgingDrilldown(ar, sorted[els[0].index].kategori); },
       layout: { padding: { top: 24 } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmtRupiah(ctx.parsed.y)} (${fmtPct(pctOf(ctx.parsed.y))})` } } },
       scales: { y: { ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
@@ -3529,6 +3739,77 @@ function renderAgingChart(ar) {
   });
 }
 
+function showAgingDrilldown(ar, kategori) {
+  const items = ar.items
+    .filter(i => i.kategori === kategori && i.sisaSaldo > 0)
+    .sort((a, b) => b.sisaSaldo - a.sisaSaldo);
+
+  const panel = document.getElementById('agingDrillPanel');
+  panel.classList.remove('hidden');
+  document.getElementById('agingDrillTitle').textContent = `Customer Belum Lunas — Aging ${kategori} (${fmtNum(items.length)} faktur)`;
+
+  const rows = items.map(i => `<tr>
+    <td>${i.tanggal ? fmtDateShort(i.tanggal) : '-'}</td>
+    <td>${escapeHtml(i.noFaktur)}</td>
+    <td>${escapeHtml(i.kodePelanggan)}</td>
+    <td>${escapeHtml(i.customer)}</td>
+    <td>${fmtRupiah(i.sisaSaldo)}</td>
+    <td>${escapeHtml(i.company)}</td>
+  </tr>`).join('');
+  document.getElementById('tblAgingDrill').innerHTML = `
+    <thead><tr><th>Tanggal Faktur</th><th>No Faktur</th><th>Kode Pelanggan</th><th>Nama Customer</th><th>Sisa Saldo Piutang</th><th>Company</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="empty-row">Tidak ada faktur belum lunas pada kategori ini.</td></tr>'}</tbody>
+  `;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// Breakdown sisa piutang belum lunas per bulan tanggal faktur (Januari..Desember)
+function computeARMonthlyBreakdown(ar) {
+  const belumLunas = ar.items.filter(i => i.sisaSaldo > 0 && i.tanggal && i.tanggal.getFullYear() === CURRENT_YEAR);
+  return MONTH_NAMES_ID.map((label, idx) => {
+    const rows = belumLunas.filter(i => i.tanggal.getMonth() === idx);
+    return {
+      monthIdx: idx,
+      label,
+      count: rows.length,
+      invoiceUnik: new Set(rows.map(i => i.noFaktur)).size,
+      sisaSaldo: sum(rows, i => i.sisaSaldo),
+    };
+  });
+}
+
+function renderARMonthlyChart(ar) {
+  const data = computeARMonthlyBreakdown(ar);
+  const totalAll = sum(data, d => d.sisaSaldo);
+  const pctOf = v => totalAll > 0 ? (v / totalAll) * 100 : 0;
+  makeChart('chartARMonthly', {
+    type: 'bar',
+    data: {
+      labels: data.map(d => MONTH_NAMES_SHORT_ID[d.monthIdx]),
+      datasets: [{ label: 'Sisa Saldo Piutang', data: data.map(d => d.sisaSaldo), backgroundColor: PALETTE.red, borderRadius: 4 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (evt, els) => { if (els.length) setARMonthFilter(ar, String(data[els[0].index].monthIdx)); },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => `${fmtRupiah(ctx.parsed.y)} (${fmtNum(data[ctx.dataIndex].invoiceUnik)} invoice, ${fmtPct(pctOf(ctx.parsed.y))})` } },
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmtRupiahShort(v) }, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
+    },
+  });
+}
+
+// Set filter bulan (dipicu dari klik chart ATAU dari dropdown) lalu render ulang tabel
+function setARMonthFilter(ar, val) {
+  arMonthFilter = val;
+  const sel = document.getElementById('arMonthFilter');
+  if (sel) sel.value = val;
+  renderARTable(ar);
+  const table = document.getElementById('tblAR');
+  if (table) table.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 function renderARByCompanyChart(ar) {
   const cos = Object.keys(ar.byCompany);
   const colorMap = COMPANY_COLORS;
@@ -3540,6 +3821,7 @@ function renderARByCompanyChart(ar) {
 }
 
 let arSearch = '';
+let arMonthFilter = 'semua';
 
 let arCompanyDrillSelected = null;
 let arCompanyDrillPage = 1;
@@ -3609,14 +3891,24 @@ function renderARTable(ar) {
   let page = 1;
   const parseAgingDays = (aging) => { const m = String(aging).match(/\d+/); return m ? parseInt(m[0], 10) : 0; };
   let belumLunas = ar.items.filter(i => i.sisaSaldo > 0).sort((a, b) => parseAgingDays(b.aging) - parseAgingDays(a.aging));
+  // Filter bulan faktur — hanya piutang dengan tanggal faktur pada bulan terpilih
+  if (arMonthFilter !== 'semua') {
+    const monthIdx = parseInt(arMonthFilter, 10);
+    belumLunas = belumLunas.filter(i => i.tanggal && i.tanggal.getFullYear() === CURRENT_YEAR && i.tanggal.getMonth() === monthIdx);
+  }
+
   const invoiceUnikBelumLunas = new Set(belumLunas.map(i => i.noFaktur)).size;
+  const akumulasiSisaSaldo = sum(belumLunas, i => i.sisaSaldo);
 
   const q = arSearch.trim().toUpperCase();
   if (q) belumLunas = belumLunas.filter(i => (i.customer || '').toUpperCase().includes(q) || (i.noFaktur || '').toUpperCase().includes(q));
 
   // Tampilkan ringkasan invoice unik di panel note
   const noteEl = document.getElementById('arTableNote');
-  if (noteEl) noteEl.innerHTML = `Total <strong>${fmtNum(belumLunas.length)}</strong> baris dari <strong>${fmtNum(invoiceUnikBelumLunas)}</strong> invoice unik belum lunas.`;
+  if (noteEl) {
+    const periodLabel = arMonthFilter === 'semua' ? '' : ` pada <strong>${MONTH_NAMES_ID[parseInt(arMonthFilter, 10)]} ${CURRENT_YEAR}</strong>`;
+    noteEl.innerHTML = `Akumulasi piutang belum lunas${periodLabel}: <strong>${fmtRupiah(akumulasiSisaSaldo)}</strong>, dari <strong>${fmtNum(invoiceUnikBelumLunas)}</strong> invoice unik (${fmtNum(belumLunas.length)} baris).`;
+  }
 
   const render = () => {
     const total = belumLunas.length;
@@ -3645,10 +3937,13 @@ function renderARTable(ar) {
 /* ==========================================================================
    SECTION 09 — FREKUENSI CUSTOMER
    ========================================================================== */
+let custFreqUnikMode = 'bulanan';
 let custFreqMetric = 'frequency'; // frequency | sales
 
 function renderCustFreqSection(m) {
   const cf = m.customerFrequency;
+  const custTrend = m.customerUnikTrend;
+  const tx2027ForCustUnik = filterYear(m.transactions, CURRENT_YEAR);
 
   const html = `
     <div class="section-head">
@@ -3674,6 +3969,23 @@ function renderCustFreqSection(m) {
         <div class="kpi-label">Customer Tidak Aktif &ge;2 Bulan</div>
         <div class="kpi-value">${fmtNum(cf.churnedCustomers.length)}</div>
         <div class="kpi-sub">Sejak pembelian terakhir</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Customer Unik per Bulan</h3>
+      <div class="panel-head">
+        <p class="panel-note">Jumlah customer unik yang bertransaksi pada periode tersebut. Klik salah satu batang untuk lihat daftar customernya.</p>
+        <div class="toggle-group" id="custFreqUnikToggle">
+          <button class="toggle-btn active" data-mode="bulanan">Per Bulan</button>
+          <button class="toggle-btn" data-mode="kuartal">Per Kuartal</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartCustFreqUnik"></canvas></div>
+      <div id="custFreqUnikDrillPanel" class="drill-panel hidden">
+        <h4 class="sub-heading" id="custFreqUnikDrillTitle"></h4>
+        <table class="data-table" id="tblCustFreqUnikDrill"></table>
+        <div class="pagination" id="pagCustFreqUnikDrill"></div>
       </div>
     </div>
 
@@ -3726,9 +4038,19 @@ function renderCustFreqSection(m) {
   `;
   document.getElementById('s9').innerHTML = html;
 
+  renderCustFreqUnikChart(custTrend, custFreqUnikMode, tx2027ForCustUnik);
   renderFreqDistCharts(cf.frequencyDistribution);
   renderTop10CustomerChart(cf, custFreqMetric);
   renderChurnedTable(cf);
+
+  document.querySelectorAll('#custFreqUnikToggle .toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#custFreqUnikToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      custFreqUnikMode = btn.dataset.mode;
+      renderCustFreqUnikChart(custTrend, custFreqUnikMode, tx2027ForCustUnik);
+    });
+  });
 
   document.querySelectorAll('#custFreqMetricToggle .toggle-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3760,6 +4082,74 @@ function renderCustFreqSection(m) {
   }
 }
 
+function renderCustFreqUnikChart(custTrend, mode, tx2027) {
+  const data = mode === 'bulanan'
+    ? custTrend.perBulan.map(x => ({ label: MONTH_NAMES_SHORT_ID[x.monthIdx], ...x }))
+    : custTrend.perKuartal;
+  makeChart('chartCustFreqUnik', {
+    type: 'bar',
+    data: { labels: data.map(x => x.label), datasets: [{ label: 'Customer Unik', data: data.map(x => x.customerUnik), backgroundColor: PALETTE.terra, borderRadius: 4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (evt, els) => { if (els.length) showCustFreqUnikDrilldown(tx2027, mode, els[0].index); },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtNum(ctx.parsed.y) + ' customer' } } },
+      scales: { y: { beginAtZero: true, grid: { color: 'rgba(70,60,75,0.10)' } }, x: { grid: { display: false } } },
+    },
+  });
+  document.getElementById('custFreqUnikDrillPanel').classList.add('hidden');
+}
+
+let custFreqUnikDrillRows = [];
+let custFreqUnikDrillPage = 1;
+const CUST_FREQ_UNIK_DRILL_PAGE_SIZE = 15;
+
+function showCustFreqUnikDrilldown(tx2027, mode, index) {
+  const panel = document.getElementById('custFreqUnikDrillPanel');
+  let monthIdxs, periodLabel;
+  if (mode === 'bulanan') {
+    monthIdxs = [index];
+    periodLabel = MONTH_NAMES_ID[index];
+  } else {
+    const q = index + 1;
+    monthIdxs = [0,1,2,3,4,5,6,7,8,9,10,11].filter(mi => QUARTER_OF_MONTH[mi] === q);
+    periodLabel = `Kuartal ${q}`;
+  }
+  const rowsInPeriod = tx2027.filter(t => t.orderDate && monthIdxs.includes(t.orderDate.getMonth()));
+
+  const byCustomer = {};
+  rowsInPeriod.forEach(t => {
+    if (!t.customer) return;
+    if (!byCustomer[t.customer]) byCustomer[t.customer] = { customer: t.customer, invoiceSet: new Set(), totalSales: 0 };
+    if (t.noInvoice) byCustomer[t.customer].invoiceSet.add(t.noInvoice);
+    byCustomer[t.customer].totalSales += t.amount || 0;
+  });
+  custFreqUnikDrillRows = Object.values(byCustomer)
+    .map(c => ({ customer: c.customer, invoiceUnik: c.invoiceSet.size, totalSales: c.totalSales }))
+    .sort((a, b) => b.totalSales - a.totalSales);
+  custFreqUnikDrillPage = 1;
+
+  panel.classList.remove('hidden');
+  document.getElementById('custFreqUnikDrillTitle').textContent = `Daftar Customer — ${periodLabel} ${CURRENT_YEAR} (${fmtNum(custFreqUnikDrillRows.length)} customer)`;
+  renderCustFreqUnikDrillTable();
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderCustFreqUnikDrillTable() {
+  const PAGE = CUST_FREQ_UNIK_DRILL_PAGE_SIZE;
+  const rows = custFreqUnikDrillRows;
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if (custFreqUnikDrillPage > totalPages) custFreqUnikDrillPage = totalPages;
+  const shown = rows.slice((custFreqUnikDrillPage - 1) * PAGE, custFreqUnikDrillPage * PAGE);
+
+  document.getElementById('tblCustFreqUnikDrill').innerHTML = `
+    <thead><tr><th>Nama Customer</th><th>Frekuensi Invoice</th><th>Total Sales</th></tr></thead>
+    <tbody>${shown.length ? shown.map(c => `<tr><td>${escapeHtml(c.customer)}</td><td>${fmtNum(c.invoiceUnik)}</td><td>${fmtRupiah(c.totalSales)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">Tidak ada customer pada periode ini.</td></tr>'}</tbody>
+  `;
+  const pagHtml = makePagBtns('pagCustFreqUnikDrill', custFreqUnikDrillPage, totalPages, p => { custFreqUnikDrillPage = p; renderCustFreqUnikDrillTable(); });
+  document.getElementById('pagCustFreqUnikDrill').innerHTML = pagHtml;
+  attachPagBtns('pagCustFreqUnikDrill', p => { custFreqUnikDrillPage = p; renderCustFreqUnikDrillTable(); });
+}
+
 function renderFreqDistCharts(dist) {
   makeChart('chartFreqDist', {
     type: 'doughnut',
@@ -3767,7 +4157,7 @@ function renderFreqDistCharts(dist) {
       labels: dist.map(d => d.label),
       datasets: [{
         data: dist.map(d => d.customerCount),
-        backgroundColor: [PALETTE.terra, PALETTE.amber, PALETTE.sage, PALETTE.slate, PALETTE.red],
+        backgroundColor: ['#e53935', '#fb8c00', '#fdd835', '#9ccc3c', '#0b8f4d'],
         borderWidth: 0,
       }],
     },
@@ -3785,7 +4175,7 @@ function renderFreqDistCharts(dist) {
     type: 'bar',
     data: {
       labels: dist.map(d => d.label),
-      datasets: [{ label: 'Total Sales', data: dist.map(d => d.totalSales), backgroundColor: PALETTE.terra, borderRadius: 4 }],
+      datasets: [{ label: 'Total Sales', data: dist.map(d => d.totalSales), backgroundColor: ['#e53935', '#fb8c00', '#fdd835', '#9ccc3c', '#0b8f4d'], borderRadius: 4 }],
     },
     options: {
       responsive: true, maintainAspectRatio: false,
