@@ -6,9 +6,9 @@
 <title>KPI Harian MKI Makassar</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1209;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;}
+body{font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#1d2230;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;}
 #status{color:#fff;font-size:15px;text-align:center;opacity:.8;}
-#spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.2);border-top-color:#c17a5a;border-radius:50%;animation:spin .8s linear infinite;}
+#spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.2);border-top-color:#d11920;border-radius:50%;animation:spin .8s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
 canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.5);}
 .btn-group{display:none;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:360px;}
@@ -17,7 +17,7 @@ canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba
 #note{color:rgba(255,255,255,.45);font-size:12px;text-align:center;max-width:320px;line-height:1.6;display:none;}
 #errMsg{display:none;color:#ff6b6b;font-size:14px;text-align:center;max-width:320px;}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet"></head>
 <body>
 <div id="spinner"></div>
 <div id="status">Mengambil data terkini…</div>
@@ -30,7 +30,7 @@ canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba
 <div id="errMsg"></div>
 <script>
 
-const SID='1_uou6JDGV-Tm80oALMrduuj9ZIVWM1r9ppuQsYq7_qo';
+const SID='1J3YJaE0L9s1HWFr-djaIGAHM8Rgbqjs2SEqdBNS9IGI';
 const Rp=v=>v?'Rp'+Math.round(v).toLocaleString('id-ID'):'Rp0';
 const Pct=v=>(v||0).toFixed(1)+'%';
 const Num=v=>(v||0).toLocaleString('id-ID');
@@ -40,6 +40,22 @@ const S=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
 const U=(a,f)=>new Set(a.map(f)).size;
 function pDate(s){if(!s)return null;const mo={jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,aug:7,sep:8,okt:9,oct:9,nov:10,des:11,dec:11};let m=s.match(/(\d{1,2})[-\s]+([A-Za-z]+)[-\s]+(\d{4})/);if(m){const k=mo[m[2].toLowerCase().slice(0,3)];if(k!==undefined)return new Date(+m[3],k,+m[1]);}m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);return null;}
 function csv(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++;}else if(c==='"')q=false;else f+=c;}else if(c==='"')q=true;else if(c===','){row.push(f.trim());f='';}else if(c==='\n'||c==='\r'){if(f||row.length){row.push(f.trim());rows.push(row);}row=[];f='';if(c==='\r'&&t[i+1]==='\n')i++;}else f+=c;}if(f||row.length){row.push(f.trim());rows.push(row);}return rows;}
+const SID_PREV='1_uou6JDGV-Tm80oALMrduuj9ZIVWM1r9ppuQsYq7_qo'; // sheet 2026 (read-only) untuk pembanding tahun lalu
+async function loadPrev(T,mi,isAll,isElapsed,tx,rv){
+  const gg=id=>fetch('https://docs.google.com/spreadsheets/d/'+SID_PREV+'/export?format=csv&gid='+id+'&_='+Date.now()).then(r=>r.ok?r.text():Promise.reject(id));
+  const [a,b]=await Promise.all([gg('1703817529'),gg('1062237088')]);
+  const gR=csv(a).slice(1),rR=csv(b);
+  const pTx=gR.map(r=>({dt:pDate(r[0]),inv:r[1]||'',amt:N(r[6]),isRetur:/^R[-\/]/i.test(r[1]||'')||N(r[6])<0})).filter(t=>t.dt);
+  const rh=rR[0],iRd=rh.findIndex(x=>x.includes('Date')),iRp=rh.findIndex(x=>x.toLowerCase().includes('pelunasan'));
+  const pRv=rR.slice(1).map(r=>({dt:pDate(r[iRd]),p:N(r[iRp])})).filter(r=>r.dt);
+  const day=T.getDate(),tm=T.getMonth();
+  const inR=dt=>isAll?(dt.getMonth()<tm||(dt.getMonth()===tm&&dt.getDate()<=day)):(dt.getMonth()===mi&&(isElapsed||dt.getDate()<=day));
+  const MOn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const lastDay=isAll?day:(isElapsed?new Date(T.getFullYear(),mi+1,0).getDate():day);
+  const label=isAll?('1 Jan – '+day+' '+MOn[tm]):('1–'+lastDay+' '+MOn[mi]);
+  const calc=(t,r)=>{const tt=t.filter(x=>inR(x.dt)),nr=tt.filter(x=>!x.isRetur);return {s:S(tt,x=>x.amt),r:S(r.filter(x=>inR(x.dt)),x=>x.p),i:U(nr,x=>x.inv)};};
+  return {py:T.getFullYear()-1,cy:T.getFullYear(),label,cur:calc(tx,rv),prev:calc(pTx.filter(x=>x.dt.getFullYear()===T.getFullYear()-1),pRv.filter(x=>x.dt.getFullYear()===T.getFullYear()-1)),pn:pTx.length};
+}
 async function load(){
   const g=id=>fetch('https://docs.google.com/spreadsheets/d/'+SID+'/export?format=csv&gid='+id+'&_='+Date.now()).then(r=>r.ok?r.text():Promise.reject(id));
   document.getElementById('status').textContent='Mengambil data\u2027';
@@ -54,7 +70,7 @@ async function load(){
   const monthParam=params.get('month');
   const isAll=monthParam==='all';
   const mi=isAll ? null : (monthParam!==null ? parseInt(monthParam,10) : T.getMonth());
-  const tx=gR.slice(1).map(r=>({dt:pDate(r[0]),inv:r[1],amt:N(r[6]),qty:N(r[5]),kol:N(r[9]),stg:(r[10]||'').toLowerCase(),eks:(r[11]||'').toUpperCase(),sts:r[7]||'',co:r[8]||'',lok:(r[12]||'').trim(),isRetur:/^R[-\/]/i.test(r[1])||N(r[6])<0})).filter(t=>t.dt);
+  const tx=gR.slice(1).map(r=>({dt:pDate(r[0]),inv:r[1],amt:N(r[6]),qty:N(r[5]),kol:N(r[10]),stg:(r[11]||'').toLowerCase(),eks:(r[12]||'').toUpperCase(),sts:r[8]||'',co:r[9]||'',lok:(r[13]||'').trim(),isRetur:/^R[-\/]/i.test(r[1])||N(r[6])<0})).filter(t=>t.dt);
   const tM=isAll ? tx : tx.filter(t=>t.dt.getMonth()===mi),tD=tM.filter(t=>Iso(t.dt)===ts);
   const sM=S(tM,t=>t.amt),sD=S(tD,t=>t.amt);
   const sMKI=S(tM.filter(t=>t.co==='MKI'),t=>t.amt),sCFN=S(tM.filter(t=>t.co==='CFN'),t=>t.amt);
@@ -91,31 +107,47 @@ async function load(){
   // Bulan yang sudah lewat (bukan "Semua Bulan" dan bukan bulan berjalan) —
   // kolom "Target Hari Ini"/"Target Harian" tidak relevan lagi untuk laporan ini.
   const isElapsed = !isAll && mi < T.getMonth();
-  return {T,ts,mi,isAll,isElapsed,sM,sD,sMKI,sCFN,sDMKI,sDCFN,iM,iD,iMKI,iCFN,iDMKI,iDCFN,rM,rD,rMKI,rCFN,rDMKI,rDCFN,oPct,oDpct,oH,oT,oDh,oDt,qty,kol,lkList,lkTot:Object.keys(lkM).length,lkAllTime,col,colD,targetSM,annualTarget,daysInMonth,TARGET_INVOICE};
+  let cmp=null;try{cmp=await loadPrev(T,mi,isAll,isElapsed,tx,rv);}catch(e){console.warn('pembanding tahun lalu gagal',e);}
+  return {cmp,T,ts,mi,isAll,isElapsed,sM,sD,sMKI,sCFN,sDMKI,sDCFN,iM,iD,iMKI,iCFN,iDMKI,iDCFN,rM,rD,rMKI,rCFN,rDMKI,rDCFN,oPct,oDpct,oH,oT,oDh,oDt,qty,kol,lkList,lkTot:Object.keys(lkM).length,lkAllTime,col,colD,targetSM,annualTarget,daysInMonth,TARGET_INVOICE};
+}
+/*DECOR*/
+function decorHeader(cx,W,h){
+  cx.save();cx.beginPath();cx.rect(0,0,W,h);cx.clip();
+  const g=cx.createRadialGradient(W*0.86,-20,10,W*0.86,-20,h*3);g.addColorStop(0,'rgba(231,35,43,.55)');g.addColorStop(1,'rgba(231,35,43,0)');
+  cx.fillStyle=g;cx.fillRect(0,0,W,h);
+  cx.lineWidth=2;
+  for(let i=0;i<4;i++){cx.strokeStyle='rgba(255,255,255,'+(0.07+i*0.025)+')';cx.beginPath();cx.moveTo(-20,h*(0.2+i*0.22));cx.bezierCurveTo(W*0.3,h*(-0.4+i*0.3),W*0.6,h*(1.5-i*0.2),W+20,h*(0.1+i*0.25));cx.stroke();}
+  cx.fillStyle='rgba(255,255,255,.55)';[[0.62,0.3],[0.78,0.62],[0.9,0.25],[0.45,0.7]].forEach(p=>{cx.beginPath();cx.arc(W*p[0],h*p[1],2.2,0,7);cx.fill();});
+  cx.restore();
+  const a=cx.createLinearGradient(0,0,W,0);a.addColorStop(0,'#d11920');a.addColorStop(1,'#e7232b');cx.fillStyle=a;cx.fillRect(0,h,W,4);
+}
+function decorBody(cx,W,H){
+  let g=cx.createRadialGradient(W*1.05,160,10,W*1.05,160,520);g.addColorStop(0,'rgba(209,25,32,.07)');g.addColorStop(1,'rgba(209,25,32,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  g=cx.createRadialGradient(-40,H*0.6,10,-40,H*0.6,480);g.addColorStop(0,'rgba(47,111,224,.06)');g.addColorStop(1,'rgba(47,111,224,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
 }
 function draw(d){
   const W=1080,GAP=24,L=40,CW=488,T1=118;
-  const CH1=360,CH2=344,CH3=302; // tinggi row1 (Sales/Revenue), row2 (Invoice/OTD), row3 (Ratio/Wilayah)
-  const T2=T1+CH1+GAP,T3=T2+CH2+GAP,H=T3+CH3+40+56;
+  const CH1=360,CH2=344,CH3=302,CH4=214; // tinggi row1 (Sales/Revenue), row2 (Invoice/OTD), row3 (Ratio/Wilayah)
+  const T2=T1+CH1+GAP,T3=T2+CH2+GAP,T4=T3+CH3+GAP,H=T4+CH4+40+56;
   const cv=document.getElementById('kpiCanvas'),cx=cv.getContext('2d');
   cv.height=H;
   const MO=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const DY=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-  cx.fillStyle='#f8f5f0';cx.fillRect(0,0,W,H);
-  const hg=cx.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#c17a5a');hg.addColorStop(1,'#a85d3f');
-  cx.fillStyle=hg;cx.fillRect(0,0,W,106);
-  cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px system-ui';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
-  cx.fillStyle='#fff';cx.font='bold 28px system-ui';cx.fillText('Dashboard Kinerja Bisnis MKI Makassar 2027',44,74);
-  cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 18px system-ui';cx.textAlign='right';
+  cx.fillStyle='#f4f5f8';cx.fillRect(0,0,W,H);decorBody(cx,W,H);
+  const hg=cx.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#1d2230');hg.addColorStop(0.55,'#7d141a');hg.addColorStop(1,'#d11920');
+  cx.fillStyle=hg;cx.fillRect(0,0,W,106);decorHeader(cx,W,106);
+  cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px Inter,sans-serif';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
+  cx.fillStyle='#fff';cx.font='800 28px "Plus Jakarta Sans"';cx.fillText('Dashboard Kinerja Bisnis MKI Makassar 2027',44,74);
+  cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 18px Inter,sans-serif';cx.textAlign='right';
   cx.fillText(d.isElapsed ? (MO[d.mi]+' '+d.T.getFullYear()) : (DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()),W-44,62);cx.textAlign='left';
-  function bar(x,y,w,p,t){const h=p>=(t||100);cx.fillStyle='#e8e0d4';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=h?'#4d8a5c':'#b84040';cx.fillRect(x,y,f,7);}}
-  function bdg(x,y,p,t){const h=p>=(t||100);const s=h?'\u2713 TARGET HIT':'\u26a0 BELUM ACHIEVE';cx.font='bold 13px system-ui';const bw=cx.measureText(s).width+20;cx.fillStyle=h?'#dceede':'#f3dad6';cx.fillRect(x,y,bw,24);cx.fillStyle=h?'#4d6b46':'#8c3c30';cx.fillText(s,x+10,y+16);}
+  function bar(x,y,w,p,t){const h=p>=(t||100);cx.fillStyle='#e3e6ee';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=h?'#1fa971':'#d64550';cx.fillRect(x,y,f,7);}}
+  function bdg(x,y,p,t){const h=p>=(t||100);const s=h?'\u2713 TARGET HIT':'\u26a0 BELUM ACHIEVE';cx.font='bold 13px Inter,sans-serif';const bw=cx.measureText(s).width+20;cx.fillStyle=h?'#dff3ea':'#fbe3e5';cx.fillRect(x,y,bw,24);cx.fillStyle=h?'#137a52':'#a8222c';cx.fillText(s,x+10,y+16);}
   // Versi 3-tingkat (dipakai khusus Sales/Revenue/Invoice): merah <65%, kuning
   // 65%-<100% (ON PROGRESS), hijau >=100% (ACHIEVED).
   function tier3(p,t){const target=t||100;return p>=target?'hit':(p>=65?'progress':'miss');}
-  function bar3(x,y,w,p,t){const lvl=tier3(p,t);const color=lvl==='hit'?'#4d8a5c':lvl==='progress'?'#c99a3a':'#b84040';cx.fillStyle='#e8e0d4';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=color;cx.fillRect(x,y,f,7);}}
-  function bdg3(x,y,p,t){const lvl=tier3(p,t);const s=lvl==='hit'?'\u2713 ACHIEVED':lvl==='progress'?'\u23f3 ON PROGRESS':'\u26a0 BELUM ACHIEVE';const bg=lvl==='hit'?'#dceede':lvl==='progress'?'#faf0d3':'#f3dad6';const fg=lvl==='hit'?'#4d6b46':lvl==='progress'?'#8a6d1f':'#8c3c30';cx.font='bold 13px system-ui';const bw=cx.measureText(s).width+20;cx.fillStyle=bg;cx.fillRect(x,y,bw,24);cx.fillStyle=fg;cx.fillText(s,x+10,y+16);}
-  function co(x,y,vm,vc){cx.fillStyle='#c17a5a';cx.font='bold 14px system-ui';cx.fillText('MKI',x,y);cx.fillStyle='#2a2520';cx.font='400 14px system-ui';cx.fillText(vm,x+30,y);cx.fillStyle='#7a9872';cx.font='bold 14px system-ui';cx.fillText('CFN',x+210,y);cx.fillStyle='#2a2520';cx.font='400 14px system-ui';cx.fillText(vc,x+240,y);}
+  function bar3(x,y,w,p,t){const lvl=tier3(p,t);const color=lvl==='hit'?'#1fa971':lvl==='progress'?'#e0a030':'#d64550';cx.fillStyle='#e3e6ee';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=color;cx.fillRect(x,y,f,7);}}
+  function bdg3(x,y,p,t){const lvl=tier3(p,t);const s=lvl==='hit'?'\u2713 ACHIEVED':lvl==='progress'?'\u23f3 ON PROGRESS':'\u26a0 BELUM ACHIEVE';const bg=lvl==='hit'?'#dff3ea':lvl==='progress'?'#faf0d3':'#fbe3e5';const fg=lvl==='hit'?'#137a52':lvl==='progress'?'#8a6d1f':'#a8222c';cx.font='bold 13px Inter,sans-serif';const bw=cx.measureText(s).width+20;cx.fillStyle=bg;cx.fillRect(x,y,bw,24);cx.fillStyle=fg;cx.fillText(s,x+10,y+16);}
+  function co(x,y,vm,vc){cx.fillStyle='#d11920';cx.font='bold 14px Inter,sans-serif';cx.fillText('MKI',x,y);cx.fillStyle='#1d2230';cx.font='400 14px Inter,sans-serif';cx.fillText(vm,x+30,y);cx.fillStyle='#2f6fe0';cx.font='bold 14px Inter,sans-serif';cx.fillText('CFN',x+210,y);cx.fillStyle='#1d2230';cx.font='400 14px Inter,sans-serif';cx.fillText(vc,x+240,y);}
   // Box "TARGET HARIAN": label + Hari ini + (opsional target/hari) + badge
   // hijau/merah Daily Achieved/Not Achieved + (opsional) breakdown MKI/CFN.
   function dailyBox(x,y,w,opt){
@@ -125,44 +157,44 @@ function draw(d){
     const h=18+(hasToday?20:0)+(hasTarget?22:0)+30+(hasBreak?42:0)+18;
     cx.fillStyle='#e2e6ea';cx.fillRect(x,y,w,h);cx.strokeStyle='#b9c2cc';cx.lineWidth=1;cx.strokeRect(x,y,w,h);
     let yy=y+22;
-    cx.fillStyle='#6b7787';cx.font='bold 11px system-ui';cx.fillText('TARGET HARIAN',x+14,yy);
+    cx.fillStyle='#6b7787';cx.font='bold 11px Inter,sans-serif';cx.fillText('TARGET HARIAN',x+14,yy);
     yy+=4;
     if(hasToday){
       yy+=18;
       const lbl='Hari ini'+(opt.todayLabel?' ('+opt.todayLabel+')':'')+': ';
-      cx.fillStyle='#5c574f';cx.font='400 13px system-ui';cx.fillText(lbl,x+14,yy);
+      cx.fillStyle='#596175';cx.font='400 13px Inter,sans-serif';cx.fillText(lbl,x+14,yy);
       const wLbl=cx.measureText(lbl).width;
-      cx.fillStyle='#2a2520';cx.font='bold 14px system-ui';cx.fillText(opt.todayValue,x+14+wLbl+2,yy);
+      cx.fillStyle='#1d2230';cx.font='bold 14px Inter,sans-serif';cx.fillText(opt.todayValue,x+14+wLbl+2,yy);
     }
-    if(hasTarget){yy+=18;cx.fillStyle='#5c574f';cx.font='400 13px system-ui';cx.fillText('Target/hari: '+opt.targetPerDay,x+14,yy);}
+    if(hasTarget){yy+=18;cx.fillStyle='#596175';cx.font='400 13px Inter,sans-serif';cx.fillText('Target/hari: '+opt.targetPerDay,x+14,yy);}
     yy+=24;
     if(opt.achieved!==undefined){
-      const ok=opt.achieved;const s=ok?'\u2713 DAILY ACHIEVED':'\u2715 DAILY NOT ACHIEVED';cx.font='bold 12px system-ui';const bw=cx.measureText(s).width+18;
-      cx.fillStyle=ok?'#dceede':'#f3dad6';cx.fillRect(x+14,yy-15,bw,22);cx.fillStyle=ok?'#4d6b46':'#8c3c30';cx.fillText(s,x+23,yy+1);
+      const ok=opt.achieved;const s=ok?'\u2713 DAILY ACHIEVED':'\u2715 DAILY NOT ACHIEVED';cx.font='bold 12px Inter,sans-serif';const bw=cx.measureText(s).width+18;
+      cx.fillStyle=ok?'#dff3ea':'#fbe3e5';cx.fillRect(x+14,yy-15,bw,22);cx.fillStyle=ok?'#137a52':'#a8222c';cx.fillText(s,x+23,yy+1);
     } else if(opt.note){
-      cx.fillStyle='#8a7d6a';cx.font='italic 12px system-ui';cx.fillText(opt.note,x+14,yy+1);
+      cx.fillStyle='#8a91a2';cx.font='italic 12px Inter,sans-serif';cx.fillText(opt.note,x+14,yy+1);
     }
     if(hasBreak){
       yy+=22;cx.strokeStyle='#b9c2cc';cx.beginPath();cx.moveTo(x+14,yy);cx.lineTo(x+w-14,yy);cx.stroke();
-      yy+=22;cx.fillStyle='#5c574f';cx.font='400 12px system-ui';cx.fillText('Breakdown Hari Ini',x+14,yy);
-      cx.fillStyle='#c17a5a';cx.font='bold 12px system-ui';cx.textAlign='right';cx.fillText('MKI '+opt.breakdown[0]+'   CFN '+opt.breakdown[1],x+w-14,yy);cx.textAlign='left';
+      yy+=22;cx.fillStyle='#596175';cx.font='400 12px Inter,sans-serif';cx.fillText('Breakdown Hari Ini',x+14,yy);
+      cx.fillStyle='#d11920';cx.font='bold 12px Inter,sans-serif';cx.textAlign='right';cx.fillText('MKI '+opt.breakdown[0]+'   CFN '+opt.breakdown[1],x+w-14,yy);cx.textAlign='left';
     }
     return h;
   }
   function card(x,y,w,h,o){
-    cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.strokeStyle='#ddd6cc';cx.lineWidth=1;cx.strokeRect(x,y,w,h);
-    cx.fillStyle='#9a7a5a';cx.font='bold 14px system-ui';cx.fillText(o.lbl,x+22,y+30);
-    cx.fillStyle=o.vc||'#2a2520';cx.font='bold '+(o.fs||32)+'px system-ui';cx.fillText(o.val,x+22,y+72);
+    cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.strokeStyle='#d9dde6';cx.lineWidth=1;cx.strokeRect(x,y,w,h);
+    cx.fillStyle='#596175';cx.font='bold 14px Inter,sans-serif';cx.fillText(o.lbl,x+22,y+30);
+    cx.fillStyle=o.vc||'#1d2230';cx.font='bold '+(o.fs||32)+'px system-ui';cx.fillText(o.val,x+22,y+72);
     let yy=y+94;
-    if(o.s1){cx.fillStyle='#6a5a4a';cx.font='400 14px system-ui';cx.fillText(o.s1,x+22,yy);
-      if(o.s1big){const wLbl=cx.measureText(o.s1).width;cx.fillStyle='#2a2520';cx.font='bold 15px system-ui';cx.fillText(o.s1big,x+22+wLbl+2,yy);}
+    if(o.s1){cx.fillStyle='#596175';cx.font='400 14px Inter,sans-serif';cx.fillText(o.s1,x+22,yy);
+      if(o.s1big){const wLbl=cx.measureText(o.s1).width;cx.fillStyle='#1d2230';cx.font='bold 15px Inter,sans-serif';cx.fillText(o.s1big,x+22+wLbl+2,yy);}
       yy+=20;}
     if(o.co){co(x+22,yy,o.co[0],o.co[1]);yy+=20;}
-    if(o.s2){cx.fillStyle='#6a5a4a';cx.font='400 13px system-ui';cx.fillText(o.s2,x+22,yy);yy+=18;}
-    if(o.s3){cx.fillStyle='#6a5a4a';cx.font='400 13px system-ui';cx.fillText(o.s3,x+22,yy);yy+=18;}
+    if(o.s2){cx.fillStyle='#596175';cx.font='400 13px Inter,sans-serif';cx.fillText(o.s2,x+22,yy);yy+=18;}
+    if(o.s3){cx.fillStyle='#596175';cx.font='400 13px Inter,sans-serif';cx.fillText(o.s3,x+22,yy);yy+=18;}
     if(o.pct!==undefined){yy+=4;(o.threeTier?bar3:bar)(x+22,yy,w-44,o.pct,o.tgt);yy+=14;(o.threeTier?bdg3:bdg)(x+22,yy,o.pct,o.tgt);yy+=32;}
     if(o.daily){dailyBox(x+22,yy,w-44,o.daily);}
-    else if(o.dailyNote){cx.fillStyle='#8a7d6a';cx.font='italic 12px system-ui';cx.fillText(o.dailyNote,x+22,yy+14);}
+    else if(o.dailyNote){cx.fillStyle='#8a91a2';cx.font='italic 12px Inter,sans-serif';cx.fillText(o.dailyNote,x+22,yy+14);}
   }
   // Target harian DINAMIS: (sisa target yang belum tercapai) ÷ (sisa hari
   // termasuk hari ini) — sama seperti logika di dashboard, bukan lagi rata-rata
@@ -195,16 +227,41 @@ function draw(d){
     s2:d.isAll?noTargetNote:null,
     pct:d.isAll?undefined:(d.iM>0?(d.iM/280)*100:0), threeTier:true,
     daily:(d.isAll||d.isElapsed)?null:{todayValue:Num(d.iD)+' invoice',todayLabel:todayDM,targetPerDay:Num(Math.round(iTgt)),achieved:isSundayToday?undefined:Math.round(d.iD)>=Math.round(iTgt),note:isSundayToday?'Hari Minggu \u2014 tidak dihitung sebagai target harian':null,breakdown:[Num(d.iDMKI),Num(d.iDCFN)]}});
-  card(L+CW+GAP,T2,CW,CH2,{lbl:'OTD ACCURACY \u2014 '+moLabel,val:Pct(d.oPct),fs:44,vc:d.oPct>=80?'#4d8a5c':'#b84040',s2:Num(d.oH)+' Same Day / '+Num(d.oT)+' invoice (termasuk HC)',s3:'Total Qty: '+Num(d.qty)+'  |  Total Koli: '+Num(d.kol),pct:d.oPct,tgt:80,daily:(d.isAll||d.isElapsed)?null:{todayValue:(d.oDt>0?Pct(d.oDpct):'\u2014')+' ('+Num(d.oDh)+'/'+Num(d.oDt)+' inv)',achieved:d.oDt>=1?(d.oDpct>=80):undefined,note:d.oDt===0?'Belum ada invoice hari ini':null}});
+  card(L+CW+GAP,T2,CW,CH2,{lbl:'OTD ACCURACY \u2014 '+moLabel,val:Pct(d.oPct),fs:44,vc:d.oPct>=80?'#1fa971':'#d64550',s2:Num(d.oH)+' Same Day / '+Num(d.oT)+' invoice (termasuk HC)',s3:'Total Qty: '+Num(d.qty)+'  |  Total Koli: '+Num(d.kol),pct:d.oPct,tgt:80,daily:(d.isAll||d.isElapsed)?null:{todayValue:(d.oDt>0?Pct(d.oDpct):'\u2014')+' ('+Num(d.oDh)+'/'+Num(d.oDt)+' inv)',achieved:d.oDt>=1?(d.oDpct>=80):undefined,note:d.oDt===0?'Belum ada invoice hari ini':null}});
   card(L,T3,CW,CH3,{lbl:'SALES TO REVENUE RATIO',val:Pct(d.col),fs:44,s1:'Sales: '+Rp(d.sM),s2:'Revenue: '+Rp(d.rM)});
   const wx=L+CW+GAP,wy=T3,ww=CW,wh=CH3;
-  cx.fillStyle='#fff';cx.fillRect(wx,wy,ww,wh);cx.strokeStyle='#ddd6cc';cx.lineWidth=1;cx.strokeRect(wx,wy,ww,wh);
-  cx.fillStyle='#9a7a5a';cx.font='bold 14px system-ui';cx.fillText('PERFORMA WILAYAH \u2014 '+moLabel,wx+22,wy+30);
-  cx.fillStyle='#2a2520';cx.font='bold 36px system-ui';cx.fillText(Num(d.lkTot)+' area aktif',wx+22,wy+72);
-  cx.fillStyle='#9a7a5a';cx.font='bold 12px system-ui';cx.fillText('TOP 5 WILAYAH',wx+22,wy+96);
-  d.lkList.slice(0,5).forEach((e,i)=>{cx.fillStyle='#3a3530';cx.font='400 14px system-ui';cx.fillText((i+1)+'. '+e[0],wx+22,wy+114+i*22);cx.fillStyle='#c17a5a';cx.font='bold 14px system-ui';cx.textAlign='right';cx.fillText(Num(e[1].size)+' inv',wx+ww-22,wy+114+i*22);cx.textAlign='left';});
-  cx.fillStyle='#efe8df';cx.fillRect(0,H-56,W,56);
-  cx.fillStyle='#a08060';cx.font='400 13px system-ui';cx.fillText('mkimakassar84-dev.github.io/Makassar2027  \u2022  '+new Date().toLocaleString('id-ID'),44,H-20);
+  cx.fillStyle='#fff';cx.fillRect(wx,wy,ww,wh);cx.strokeStyle='#d9dde6';cx.lineWidth=1;cx.strokeRect(wx,wy,ww,wh);
+  cx.fillStyle='#596175';cx.font='bold 14px Inter,sans-serif';cx.fillText('PERFORMA WILAYAH \u2014 '+moLabel,wx+22,wy+30);
+  cx.fillStyle='#1d2230';cx.font='bold 36px Inter,sans-serif';cx.fillText(Num(d.lkTot)+' area aktif',wx+22,wy+72);
+  cx.fillStyle='#596175';cx.font='bold 12px Inter,sans-serif';cx.fillText('TOP 5 WILAYAH',wx+22,wy+96);
+  d.lkList.slice(0,5).forEach((e,i)=>{cx.fillStyle='#1d2230';cx.font='400 14px Inter,sans-serif';cx.fillText((i+1)+'. '+e[0],wx+22,wy+114+i*22);cx.fillStyle='#d11920';cx.font='bold 14px Inter,sans-serif';cx.textAlign='right';cx.fillText(Num(e[1].size)+' inv',wx+ww-22,wy+114+i*22);cx.textAlign='left';});
+  // ===== Pembanding periode sama tahun lalu =====
+  (function(){
+    const x=L,y=T4,w=CW*2+GAP,h=CH4,c=d.cmp;
+    cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.strokeStyle='#d9dde6';cx.lineWidth=1;cx.strokeRect(x,y,w,h);
+    cx.fillStyle='#d11920';cx.fillRect(x,y,5,h);
+    cx.fillStyle='#596175';cx.font='bold 14px Inter,sans-serif';
+    cx.fillText('PERBANDINGAN PERIODE SAMA TAHUN LALU'+(c?(' — '+c.label):''),x+24,y+30);
+    if(!c||!c.pn){cx.fillStyle='#8a91a2';cx.font='italic 14px Inter,sans-serif';cx.fillText('Data tahun lalu tidak tersedia saat ini.',x+24,y+80);return;}
+    cx.fillStyle='#8a91a2';cx.font='400 12px Inter,sans-serif';cx.fillText(c.cy+' vs '+c.py+' (tanggal yang sama)',x+24,y+50);
+    const colW=(w-48)/3;
+    const items=[{t:'TOTAL SALES',a:c.cur.s,b:c.prev.s,f:Rp},{t:'TOTAL REVENUE',a:c.cur.r,b:c.prev.r,f:Rp},{t:'TOTAL INVOICE',a:c.cur.i,b:c.prev.i,f:v=>Num(v)+' inv'}];
+    items.forEach((it,k)=>{
+      const cxp=x+24+k*colW;
+      if(k>0){cx.strokeStyle='#e3e6ee';cx.beginPath();cx.moveTo(cxp-12,y+66);cx.lineTo(cxp-12,y+h-20);cx.stroke();}
+      cx.fillStyle='#596175';cx.font='bold 12px Inter,sans-serif';cx.fillText(it.t,cxp,y+80);
+      cx.fillStyle='#d11920';cx.font='bold 11px Inter,sans-serif';cx.fillText(c.cy,cxp,y+104);
+      cx.fillStyle='#1d2230';cx.font='bold 19px Inter,sans-serif';cx.fillText(it.f(it.a),cxp,y+126);
+      cx.fillStyle='#8a91a2';cx.font='bold 11px Inter,sans-serif';cx.fillText(c.py,cxp,y+150);
+      cx.fillStyle='#596175';cx.font='600 15px Inter,sans-serif';cx.fillText(it.f(it.b),cxp,y+170);
+      let g=null,txt='n/a',col='#8a91a2',bg='#eef0f5';
+      if(it.b>0){g=((it.a-it.b)/it.b)*100;txt=(g>=0?'▲ +':'▼ ')+g.toFixed(1).replace('.',',')+'%';col=g>=0?'#137a52':'#a8222c';bg=g>=0?'#dff3ea':'#fbe3e5';}
+      cx.font='bold 13px Inter,sans-serif';const bw=cx.measureText(txt).width+18;
+      cx.fillStyle=bg;cx.fillRect(cxp,y+h-34,bw,24);cx.fillStyle=col;cx.fillText(txt,cxp+9,y+h-17);
+    });
+  })();
+  cx.fillStyle='#e9ecf2';cx.fillRect(0,H-56,W,56);
+  cx.fillStyle='#8a91a2';cx.font='400 13px Inter,sans-serif';cx.fillText('mkimakassar84-dev.github.io/Makassar2027  \u2022  '+new Date().toLocaleString('id-ID'),44,H-20);
 }
 function cap(d){
   const DY=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -213,6 +270,7 @@ function cap(d){
   return '\ud83d\udcca *Report '+DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()+'*';
 }
 async function main(){
+  try{await Promise.all(['400 14px Inter','600 14px Inter','700 14px Inter','800 26px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f)));}catch(e){}
   try{
     const data=await load();document.getElementById('status').textContent='Membuat gambar\u2027';draw(data);
     document.getElementById('spinner').style.display='none';document.getElementById('status').style.display='none';

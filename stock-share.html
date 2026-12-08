@@ -6,9 +6,9 @@
 <title>Laporan Stock Gudang MKI Makassar</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1209;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;}
+body{font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#1d2230;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;}
 #status{color:#fff;font-size:15px;text-align:center;opacity:.8;}
-#spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.2);border-top-color:#c17a5a;border-radius:50%;animation:spin .8s linear infinite;}
+#spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.2);border-top-color:#d11920;border-radius:50%;animation:spin .8s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
 canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.5);}
 .btn-group{display:none;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:360px;}
@@ -17,7 +17,7 @@ canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba
 #note{color:rgba(255,255,255,.45);font-size:12px;text-align:center;max-width:320px;line-height:1.6;display:none;}
 #errMsg{display:none;color:#ff6b6b;font-size:14px;text-align:center;max-width:320px;}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet"></head>
 <body>
 <div id="spinner"></div>
 <div id="status">Mengambil data terkini…</div>
@@ -25,12 +25,12 @@ canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba
 <div class="btn-group" id="btnGroup">
 <button id="btnWA">📲 Kirim ke WhatsApp</button>
 <button id="btnSave">Simpan ke Galeri</button>
-<a id="linkFull" href="#" target="_blank" style="display:none;color:#f0c9a8;font-size:13px;text-decoration:underline;text-align:center;">📄 Buka data lengkap (semua kode barang)</a>
+<a id="linkFull" href="#" target="_blank" style="display:none;color:#f3c6c8;font-size:13px;text-decoration:underline;text-align:center;">📄 Buka data lengkap (semua kode barang)</a>
 </div>
 <div id="note"></div>
 <div id="errMsg"></div>
 <script>
-const SID='1_uou6JDGV-Tm80oALMrduuj9ZIVWM1r9ppuQsYq7_qo';
+const SID='1J3YJaE0L9s1HWFr-djaIGAHM8Rgbqjs2SEqdBNS9IGI';
 const Num=v=>(v||0).toLocaleString('id-ID');
 const Rp=v=>v?'Rp'+Math.round(v).toLocaleString('id-ID'):'Rp0';
 const N=v=>parseFloat(String(v||'').replace(/[^0-9.-]/g,''))||0;
@@ -97,6 +97,21 @@ function fullLinkUrl(){
   return new URL('stock-full.html?'+qs, window.location.href).toString();
 }
 
+/*DECOR*/
+function decorHeader(cx,W,h){
+  cx.save();cx.beginPath();cx.rect(0,0,W,h);cx.clip();
+  const g=cx.createRadialGradient(W*0.86,-20,10,W*0.86,-20,h*3);g.addColorStop(0,'rgba(231,35,43,.55)');g.addColorStop(1,'rgba(231,35,43,0)');
+  cx.fillStyle=g;cx.fillRect(0,0,W,h);
+  cx.lineWidth=2;
+  for(let i=0;i<4;i++){cx.strokeStyle='rgba(255,255,255,'+(0.07+i*0.025)+')';cx.beginPath();cx.moveTo(-20,h*(0.2+i*0.22));cx.bezierCurveTo(W*0.3,h*(-0.4+i*0.3),W*0.6,h*(1.5-i*0.2),W+20,h*(0.1+i*0.25));cx.stroke();}
+  cx.fillStyle='rgba(255,255,255,.55)';[[0.62,0.3],[0.78,0.62],[0.9,0.25],[0.45,0.7]].forEach(p=>{cx.beginPath();cx.arc(W*p[0],h*p[1],2.2,0,7);cx.fill();});
+  cx.restore();
+  const a=cx.createLinearGradient(0,0,W,0);a.addColorStop(0,'#d11920');a.addColorStop(1,'#e7232b');cx.fillStyle=a;cx.fillRect(0,h,W,4);
+}
+function decorBody(cx,W,H){
+  let g=cx.createRadialGradient(W*1.05,160,10,W*1.05,160,520);g.addColorStop(0,'rgba(209,25,32,.07)');g.addColorStop(1,'rgba(209,25,32,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  g=cx.createRadialGradient(-40,H*0.6,10,-40,H*0.6,480);g.addColorStop(0,'rgba(47,111,224,.06)');g.addColorStop(1,'rgba(47,111,224,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+}
 function draw(d){
   const THUMB_LIMIT=10;
   const isThumb = d.items.length>THUMB_LIMIT;
@@ -137,26 +152,26 @@ function draw(d){
   cv.height=H;
   const MO=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const DY=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-  cx.fillStyle='#f8f5f0';cx.fillRect(0,0,W,H);
-  const hg=cx.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#c17a5a');hg.addColorStop(1,'#a85d3f');
-  cx.fillStyle=hg;cx.fillRect(0,0,W,106);
-  cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px system-ui';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
+  cx.fillStyle='#f4f5f8';cx.fillRect(0,0,W,H);decorBody(cx,W,H);
+  const hg=cx.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#1d2230');hg.addColorStop(0.55,'#7d141a');hg.addColorStop(1,'#d11920');
+  cx.fillStyle=hg;cx.fillRect(0,0,W,106);decorHeader(cx,W,106);
+  cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px Inter,sans-serif';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
   const titleSuffix = filterCompany ? ' \u2014 '+filterCompany : '';
-  cx.fillStyle='#fff';cx.font='bold 26px system-ui';cx.fillText('Laporan Stock Gudang'+titleSuffix,44,72);
-  cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 16px system-ui';cx.textAlign='right';
+  cx.fillStyle='#fff';cx.font='800 26px "Plus Jakarta Sans"';cx.fillText('Laporan Stock Gudang'+titleSuffix,44,72);
+  cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 16px Inter,sans-serif';cx.textAlign='right';
   cx.fillText(DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear(),W-44,62);cx.textAlign='left';
 
   const qtyKey = filterCompany==='MKI' ? 'mki' : filterCompany==='CFN' ? 'cfn' : 'total';
   const totalNilai=d.items.reduce((s,i)=>s+i.harga*i[qtyKey],0);
-  cx.fillStyle='#5a4a3a';cx.font='bold 14px system-ui';
+  cx.fillStyle='#1d2230';cx.font='bold 14px Inter,sans-serif';
   let noteText=Num(d.items.length)+' kode barang dengan stock tersedia \u2014 total nilai '+Rp(totalNilai);
   if(filterQ) noteText+=' \u2014 pencarian: "'+filterQ+'"';
   if(isThumb) noteText+=' \u2014 pratinjau 8 teratas, lengkap di link';
   cx.fillText(noteText,44,128);
 
   let y=topH;
-  cx.fillStyle='#efe4d6';cx.fillRect(L,y,W-2*L,headH);
-  cx.font='bold 11px system-ui';cx.fillStyle='#7a6248';
+  cx.fillStyle='#eef0f5';cx.fillRect(L,y,W-2*L,headH);
+  cx.font='bold 11px Inter,sans-serif';cx.fillStyle='#596175';
   let x=L;
   cols.forEach(c=>{
     cx.textAlign=c.align||'left';
@@ -167,13 +182,13 @@ function draw(d){
   y+=headH;
 
   if(shownItems.length===0){
-    cx.fillStyle='#9a8a72';cx.font='italic 13px system-ui';
+    cx.fillStyle='#8a91a2';cx.font='italic 13px Inter,sans-serif';
     cx.fillText('Tidak ada barang yang cocok dengan filter.',L+8,y+20);
     y+=rowH;
   } else {
     shownItems.forEach((i,idx)=>{
-      if(idx%2===1){cx.fillStyle='#efe9df';cx.fillRect(L,y,W-2*L,rowH);}
-      cx.fillStyle='#2a2520';cx.font='400 11.5px system-ui';
+      if(idx%2===1){cx.fillStyle='#eef0f5';cx.fillRect(L,y,W-2*L,rowH);}
+      cx.fillStyle='#1d2230';cx.font='400 11.5px Inter,sans-serif';
       x=L;
       cols.forEach(c=>{
         let txt=String(c.get(i));
@@ -193,14 +208,14 @@ function draw(d){
 
   if(isThumb){
     const remaining=d.items.length-shownItems.length;
-    cx.fillStyle='#f3e6de';cx.fillRect(L,y,W-2*L,rowH);
-    cx.fillStyle='#a85d3f';cx.font='italic 600 12px system-ui';
+    cx.fillStyle='#f9e6e7';cx.fillRect(L,y,W-2*L,rowH);
+    cx.fillStyle='#8f1219';cx.font='italic 600 12px Inter,sans-serif';
     cx.fillText('+ '+Num(remaining)+' kode barang lainnya \u2014 lihat data lengkap di link pada pesan ini \u2193',L+8,y+19);
     y+=rowH;
   }
 
-  cx.fillStyle='#efe8df';cx.fillRect(0,H-footH,W,footH);
-  cx.fillStyle='#a08060';cx.font='400 13px system-ui';
+  cx.fillStyle='#e9ecf2';cx.fillRect(0,H-footH,W,footH);
+  cx.fillStyle='#8a91a2';cx.font='400 13px Inter,sans-serif';
   cx.fillText('mkimakassar84-dev.github.io/Makassar2027  \u2022  '+new Date().toLocaleString('id-ID'),44,H-20);
 
   return {isThumb};
@@ -220,6 +235,7 @@ function cap(d, isThumb){
 }
 
 async function main(){
+  try{await Promise.all(['400 14px Inter','600 14px Inter','700 14px Inter','800 26px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f)));}catch(e){}
   try{
     const data=await load();
     document.getElementById('status').textContent='Membuat gambar\u2027';

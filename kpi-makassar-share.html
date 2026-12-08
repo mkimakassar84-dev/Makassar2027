@@ -7,16 +7,16 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  --paper:#fbf8f2; --cream:#f6f1e7; --cream-deep:#efe7d8; --line:#e3dccb;
-  --ink:#2a2520; --ink-soft:#6a5a4a; --terra:#c17a5a; --terra-dim:#f3e6dd;
-  --green:#4d8a5c; --yellow:#c99a3a; --red:#b84040; --slate:#5c6b7a; --slate-light:#dbe2e8;
-  --terra-light:#e9cdbd; --shadow:0 2px 10px rgba(58,53,48,.08);
+  --paper:#f4f5f8; --cream:#ffffff; --cream-deep:#eef0f5; --line:#e3e6ee;
+  --ink:#1d2230; --ink-soft:#596175; --terra:#d11920; --terra-dim:#fbe9ea;
+  --green:#1fa971; --yellow:#e0a030; --red:#d64550; --slate:#6b7787; --slate-light:#e3e6ee;
+  --terra-light:#f3c6c8; --shadow:0 2px 10px rgba(29,34,48,.09);
 }
 *{margin:0; padding:0; box-sizing:border-box;}
-body{font-family:'IBM Plex Sans', system-ui, sans-serif; background:var(--paper); color:var(--ink); min-height:100vh;}
-h1,h2,h3{font-family:Georgia, 'Times New Roman', serif; font-weight:600;}
+body{font-family:Inter, system-ui, sans-serif; background:var(--paper); color:var(--ink); min-height:100vh;}
+h1,h2,h3{font-family:'Plus Jakarta Sans', Inter, sans-serif; font-weight:800;}
 #loadingMsg{padding:60px 20px; text-align:center; color:var(--ink-soft); font-size:14px;}
-.banner{background:linear-gradient(90deg,#c17a5a,#a85d3f); color:#fff; padding:26px 20px 22px;}
+.banner{background:linear-gradient(100deg,#1d2230 0%,#7d141a 55%,#d11920 100%); color:#fff; padding:26px 20px 22px;}
 .banner .eyebrow{font-size:12px; letter-spacing:.06em; opacity:.75; text-transform:uppercase; margin-bottom:6px;}
 .banner h1{font-size:24px; margin-bottom:4px;}
 .banner .sub{font-size:13px; opacity:.85;}
@@ -49,10 +49,10 @@ h1,h2,h3{font-family:Georgia, 'Times New Roman', serif; font-weight:600;}
 .kpi-indicator-row:last-child{border-bottom:none;}
 .kpi-indicator-row.has-evi{border-bottom:none; padding-bottom:2px;}
 .kpi-indicator-badge{font-size:12px; font-weight:700; padding:3px 10px; border-radius:20px; flex:0 0 auto;}
-.kpi-indicator-badge.ok{background:#e4f0df; color:var(--green);}
-.kpi-indicator-badge.mid{background:#f6ecd6; color:var(--yellow);}
-.kpi-indicator-badge.low{background:#f5e0dc; color:var(--red);}
-.kpi-indicator-badge.na{background:#e5e0d3; color:#7a8794;}
+.kpi-indicator-badge.ok{background:#dff3ea; color:var(--green);}
+.kpi-indicator-badge.mid{background:#fbf0d3; color:var(--yellow);}
+.kpi-indicator-badge.low{background:#fbe3e5; color:var(--red);}
+.kpi-indicator-badge.na{background:#e9ecf2; color:#7a8794;}
 .kpi-evi-block{background:var(--cream-deep); border-radius:8px; padding:8px 12px; margin:0 0 9px; border-bottom:1px solid var(--line);}
 .kpi-evi-baris{font-size:11.5px; font-weight:700; color:var(--ink-soft); margin-bottom:3px;}
 .kpi-evi-baris:not(:first-child){margin-top:8px;}
@@ -61,7 +61,7 @@ h1,h2,h3{font-family:Georgia, 'Times New Roman', serif; font-weight:600;}
 .kpi-evi-v{font-weight:600; color:var(--ink); text-align:right;}
 .kpi-perf-banner{border-radius:8px; padding:8px 14px; font-weight:600; margin-bottom:16px;}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet"></head>
 <body>
 
 <div id="loadingMsg">Memuat data Rekap Kinerja Cabang MAKASSAR&hellip;</div>
@@ -123,7 +123,7 @@ const MAKASSAR_INDICATOR_KEYS = ['Row13','Row14','Row15','Row16','Row17','Row18'
 const MAKASSAR_EVID_KEYS = ['Evid13','Evid14','Evid15','Evid16','Evid17','Evid18','Evid19','Evid20','Evid21','Evid22'];
 const MAKASSAR_SEP = '\u001F';
 const MAKASSAR_LABELS = ['Target Sales Harian Tercapai','Target Revenue Harian Tercapai','Target Invoice Harian Tercapai','Delivery Harian diatas 80%','Absen Datang Marketing Sebelum 08.15','Absen Pulang Marketing Setelah 16.45','Absen Datang Logistik Sebelum 08.15','Absen Pulang Logistik Setelah 16.45','Revenue & Sales Harian Tercapai Bersama','Report Harian (Marketing & Logistik)'];
-const PALETTE = { green:'#4d8a5c', yellow:'#c99a3a', red:'#b84040', slate:'#5c6b7a', slateLight:'#dbe2e8', terra:'#c17a5a', terraLight:'#e9cdbd' };
+const PALETTE = { green:'#1fa971', yellow:'#e0a030', red:'#d64550', slate:'#6b7787', slateLight:'#e3e6ee', terra:'#d11920', terraLight:'#f3c6c8' };
 const WEEKDAY_SHORT = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 
 function toStr(v){ return v===null||v===undefined?'':String(v).trim(); }
