@@ -3935,7 +3935,7 @@ function renderFiberOpticSection(m) {
     <div class="section-head">
       <div class="eyebrow">11 &mdash; Fiber Optic</div>
       <h2>Tren Kabel Fiber Optic 1-Core</h2>
-      <p class="lede">Khusus 5 kode barang: KSFO028, KSFO108, KSFO083, KSFO113, dan KSFO128, dari sheet Grand Data 2027.</p>
+      <p class="lede">Khusus 5 kode barang: KSFO028, KSFO108, KSFO132, KSFO113, dan KSFO128, dari sheet Grand Data 2027.</p>
     </div>
 
     <div class="kpi-grid kpi-grid-3">

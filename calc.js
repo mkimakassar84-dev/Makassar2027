@@ -9,7 +9,7 @@ const CURRENT_YEAR = 2027;
 const MONTH_NAMES_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const MONTH_NAMES_SHORT_ID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const QUARTER_OF_MONTH = [1,1,1,2,2,2,3,3,3,4,4,4];
-const FO_1CORE_CODES = ['KSFO028','KSFO108','KSFO083','KSFO113','KSFO128'];
+const FO_1CORE_CODES = ['KSFO028','KSFO108','KSFO132','KSFO113','KSFO128'];
 
 // -------------------- Helper konversi tipe --------------------
 function toNumber(v) {
