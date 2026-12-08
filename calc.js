@@ -553,16 +553,25 @@ function buildZonaWilayah(kpiRows, transactions) {
   const MONTH_START_IDX = 13;
   const TOTAL_IDX = 25;
 
-  const wilayahData = kpiRows
-    .map(r => {
-      const row = r.__row || [];
-      const nama = toStr(row[NAMA_IDX]).toUpperCase();
-      if (!nama) return null;
-      const monthly = MONTH_NAMES_ID.map((label, idx) => ({ monthIdx: idx, label, invoice: toNumber(row[MONTH_START_IDX + idx]) }));
-      const total = toNumber(row[TOTAL_IDX]) || sum(monthly, m => m.invoice);
+  // Invoice unik per kabupaten per bulan DIHITUNG LANGSUNG dari Grand Data (kolom Lokasi),
+  // bukan dari rumus sheet KPI MONITORING — rumus di sheet bisa meleset kalau kolom Grand Data bergeser.
+  const invSets = {};
+  filterYear(transactions, CURRENT_YEAR).forEach(t => {
+    if (t.isRetur || !t.lokasi || !t.noInvoice || !t.orderDate) return;
+    const key = toStr(t.lokasi).toUpperCase().trim();
+    if (!invSets[key]) invSets[key] = Array.from({ length: 12 }, () => new Set());
+    invSets[key][t.orderDate.getMonth()].add(t.noInvoice);
+  });
+  const names = [];
+  kpiRows.forEach(r => { const n = toStr((r.__row || [])[NAMA_IDX]).toUpperCase().trim(); if (n && !names.includes(n)) names.push(n); });
+  Object.keys(invSets).forEach(n => { if (!names.includes(n)) names.push(n); });
+
+  const wilayahData = names
+    .map(nama => {
+      const monthly = MONTH_NAMES_ID.map((label, idx) => ({ monthIdx: idx, label, invoice: invSets[nama] ? invSets[nama][idx].size : 0 }));
+      const total = sum(monthly, m => m.invoice);
       return { nama, monthly, total, zone: zoneOf(total) };
     })
-    .filter(Boolean)
     .sort((a, b) => b.total - a.total);
 
   // Wilayah tanpa pembelanjaan sejak Januari = total invoice 0 sepanjang tahun
