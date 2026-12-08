@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Lengkap Stock Gudang — MKI Cabang Makassar</title>
+
+<!-- PWA: bisa di-install sebagai aplikasi layar depan, terpisah dari dashboard utama -->
+<link rel="manifest" href="manifest-stock.json">
+<meta name="theme-color" content="#8a6a4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stock Gudang">
+<link rel="apple-touch-icon" href="icon-stock-apple-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-stock-192.png">
+
+<style>
+:root{
+  --paper:#fdfbf7; --cream:#f5efe4; --ink:#3a3530; --ink-soft:#6a5f52;
+  --line:#e5ddcf; --terra:#c17a5a; --terra-dim:#f3e6de; --sage:#8a9a7e;
+  --shadow:0 2px 10px rgba(58,53,48,.06);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:'Segoe UI', system-ui, sans-serif; background:var(--cream); color:var(--ink);
+  padding:20px 16px 60px; line-height:1.5;
+}
+.wrap{max-width:900px; margin:0 auto;}
+header{
+  background:linear-gradient(135deg,#c17a5a,#a85d3f); color:#fff; border-radius:14px;
+  padding:22px 24px; margin-bottom:20px; box-shadow:var(--shadow);
+}
+header .eyebrow{font-size:12px; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin-bottom:6px;}
+header h1{font-size:22px; font-weight:700; margin-bottom:8px;}
+header .meta{font-size:13px; opacity:.85;}
+.summary-bar{
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:12px; margin-bottom:20px;
+}
+.summary-card{
+  background:var(--paper); border:1px solid var(--line); border-radius:12px;
+  padding:14px 16px; box-shadow:var(--shadow); min-width:0;
+}
+.summary-card .label{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px;}
+.summary-card .value{font-size:19px; font-weight:700; word-break:break-word;}
+.search-box{margin-bottom:18px;}
+.search-box input{
+  width:100%; padding:11px 14px; border:1px solid var(--line); border-radius:10px; font-size:14px;
+  background:var(--paper); color:var(--ink);
+}
+.search-box input:focus{outline:none; border-color:var(--terra);}
+.company-section{
+  background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:18px 20px 8px;
+  margin-bottom:18px; box-shadow:var(--shadow); overflow:hidden;
+}
+.company-section h2{
+  font-size:15px; font-weight:700; margin-bottom:2px; display:flex; align-items:center; gap:8px;
+}
+.badge{
+  display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px;
+  background:var(--terra-dim); color:var(--terra);
+}
+.badge-cfn{background:#eaf0e6; color:var(--sage);}
+.company-section .sub{font-size:12px; color:var(--ink-soft); margin-bottom:12px;}
+.table-scroll{overflow-x:auto; margin:0 -20px; padding:0 20px 4px;}
+table{width:100%; min-width:420px; border-collapse:collapse; font-size:13px;}
+th{
+  text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);
+  padding:8px 8px; border-bottom:2px solid var(--line); position:sticky; top:0; background:var(--paper);
+  white-space:nowrap;
+}
+th.num, td.num{text-align:right;}
+td{padding:9px 8px; border-bottom:1px solid var(--line);}
+td:nth-child(2){min-width:160px;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--cream);}
+.empty{padding:24px 8px; text-align:center; color:var(--ink-soft); font-style:italic; font-size:13px;}
+.pagination{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; padding:14px 0 4px;}
+.page-btn{
+  min-width:32px; height:32px; padding:0 8px; border:1px solid var(--line); border-radius:8px;
+  background:var(--paper); color:var(--ink); font-size:13px; cursor:pointer;
+}
+.page-btn:hover:not(:disabled){border-color:var(--terra); color:var(--terra);}
+.page-btn.active{background:var(--terra); border-color:var(--terra); color:#fff; font-weight:700;}
+.page-btn:disabled{opacity:.35; cursor:not-allowed;}
+.page-ellipsis{color:var(--ink-soft); padding:0 2px;}
+footer{text-align:center; font-size:11.5px; color:var(--ink-soft); margin-top:24px;}
+#status{text-align:center; padding:60px 20px; color:var(--ink-soft);}
+.spinner{
+  width:36px; height:36px; border:3px solid var(--line); border-top-color:var(--terra); border-radius:50%;
+  animation:spin .8s linear infinite; margin:0 auto 14px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+#content{display:none;}
+@media (max-width:480px){
+  body{padding:14px 10px 50px;}
+  header{padding:16px 18px;}
+  header h1{font-size:19px;}
+  .summary-card{padding:11px 12px;}
+  .summary-card .value{font-size:16px;}
+  .company-section{padding:14px 14px 6px;}
+  table{font-size:12px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="status">
+    <div class="spinner"></div>
+    <div>Mengambil data stock terkini&hellip;</div>
+  </div>
+  <div id="content">
+    <header>
+      <div class="eyebrow">MKI &mdash; Cabang Makassar</div>
+      <h1 id="pageTitle">Laporan Lengkap Stock Gudang</h1>
+      <div class="meta" id="pageMeta"></div>
+    </header>
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="search-box">
+      <input type="text" id="liveSearch" placeholder="Cari kode atau deskripsi barang&hellip;" />
+    </div>
+    <div id="sections"></div>
+    <footer>mkimakassar84-dev.github.io/Makassar2027 &bull; Data langsung dari Google Sheets</footer>
+  </div>
+</div>
+<script>
+const SID='1_uou6JDGV-Tm80oALMrduuj9ZIVWM1r9ppuQsYq7_qo';
+const Num=v=>(v||0).toLocaleString('id-ID');
+const Rp=v=>v?'Rp'+Math.round(v).toLocaleString('id-ID'):'Rp0';
+const N=v=>parseFloat(String(v||'').replace(/[^0-9.-]/g,''))||0;
+// Pencarian multi-kata: tiap kata di query harus muncul di suatu tempat pada
+// teks (tidak harus berurutan). Kasus khusus: pasangan "<angka> core" (mis.
+// "12 core") dicocokkan sebagai satu kesatuan jumlah core yang SPESIFIK —
+// tidak boleh ke-substring oleh jumlah core lain (12 vs 1/6/4/24) atau oleh
+// kode barang yang kebetulan mengandung angka yang sama.
+function matchesSearchTokens(haystack, query){
+  const tokens=String(query||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if(!tokens.length) return true;
+  const text=String(haystack||'').toUpperCase();
+  for(let i=0;i<tokens.length;i++){
+    const tok=tokens[i];
+    if(/^\d+$/.test(tok) && tokens[i+1]==='CORE'){
+      const re=new RegExp('(?<!\\d)'+tok+'(?!\\d)\\s*CORE');
+      if(!re.test(text)) return false;
+      i++;
+      continue;
+    }
+    if(!text.includes(tok)) return false;
+  }
+  return true;
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function csv(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++;}else if(c==='"')q=false;else f+=c;}else if(c==='"')q=true;else if(c===','){row.push(f.trim());f='';}else if(c==='\n'||c==='\r'){if(f||row.length){row.push(f.trim());rows.push(row);}row=[];f='';if(c==='\r'&&t[i+1]==='\n')i++;}else f+=c;}if(f||row.length){row.push(f.trim());rows.push(row);}return rows;}
+
+const params=new URLSearchParams(window.location.search);
+const filterCompany=(params.get('company')||'').toUpperCase();
+const filterQ=(params.get('q')||'').toUpperCase();
+
+let allItems=[];
+
+// Cache localStorage (stale-while-revalidate) — sebelumnya halaman ini SELALU
+// menunggu fetch penuh ke Google Sheets tiap dibuka, walau baru saja dibuka
+// beberapa detik lalu. Sekarang: kalau cache masih segar (<60 detik), tampil
+// LANGSUNG dari cache tanpa nunggu network sama sekali. Kalau sudah agak
+// basi, tetap tampil dari cache dulu (instan) sambil diam-diam ambil data
+// terbaru di belakang layar, baru re-render kalau sudah selesai.
+const STOCK_CACHE_KEY = 'stock_full_2027_cache_v1';
+const STOCK_CACHE_TTL_MS = 60 * 1000;
+
+function loadCachedItems(){
+  try {
+    const raw = localStorage.getItem(STOCK_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items) || !parsed.savedAt) return null;
+    return parsed;
+  } catch(e){ return null; }
+}
+function saveCachedItems(items){
+  try { localStorage.setItem(STOCK_CACHE_KEY, JSON.stringify({ items: items, savedAt: Date.now() })); } catch(e){}
+}
+
+async function fetchFreshItems(){
+  const r=await fetch('https://docs.google.com/spreadsheets/d/'+SID+'/export?format=csv&gid=507949843&_='+Date.now());
+  if(!r.ok) throw new Error('Gagal mengambil data sheet');
+  const rows=csv(await r.text());
+  // Struktur kolom (sejak 3-Jul-2027): A=Kode, B=Deskripsi, C=Harga Satuan,
+  // D=Nilai Stock GD, E=MKI Turnover, F=CFN Turnover, G=MKI&CFN Turnover,
+  // H=Stock MKI, I=Stock CFN, J=Stock MKI&CFN.
+  const items=rows.slice(2).map(row=>{
+    const kode=(row[0]||'').toUpperCase().trim();
+    const deskripsi=row[1]||'';
+    const harga=N(row[2]);
+    return { kode, deskripsi, harga, mki:N(row[7]), cfn:N(row[8]), total:N(row[9]) };
+  }).filter(i=>i.kode);
+  items.sort((a,b)=>a.kode.localeCompare(b.kode));
+  return items;
+}
+
+function applyItems(items){
+  allItems = filterQ ? items.filter(i=>matchesSearchTokens(i.kode+' '+i.deskripsi, filterQ)) : items;
+}
+
+function renderTable(items, cols){
+  if(!items.length) return '<div class="empty">Tidak ada barang yang cocok.</div>';
+  return `<table><thead><tr>${cols.map(c=>`<th class="${c.num||c.raw?'num':''}">${c.label}</th>`).join('')}</tr></thead>
+    <tbody>${items.map(i=>`<tr>${cols.map(c=>`<td class="${c.num||c.raw?'num':''}">${c.num?Num(c.get(i)):esc(c.get(i))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+const PAGE_SIZE = 15;
+const pageState = { mki: 1, cfn: 1 };
+
+function renderPagination(elId, page, totalPages, onChange){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  if(totalPages <= 1){ el.innerHTML=''; return; }
+  const pages=[];
+  const windowSize=7;
+  if(totalPages<=windowSize){ for(let i=1;i<=totalPages;i++) pages.push(i); }
+  else{
+    pages.push(1);
+    let start=Math.max(2,page-2), end=Math.min(totalPages-1,page+2);
+    if(start>2) pages.push('...');
+    for(let i=start;i<=end;i++) pages.push(i);
+    if(end<totalPages-1) pages.push('...');
+    pages.push(totalPages);
+  }
+  el.innerHTML = `
+    <button class="page-btn" data-page="${page-1}" ${page===1?'disabled':''} aria-label="Sebelumnya">&larr;</button>
+    ${pages.map(p=>p==='...' ? `<span class="page-ellipsis">&hellip;</span>` : `<button class="page-btn ${p===page?'active':''}" data-page="${p}">${p}</button>`).join('')}
+    <button class="page-btn" data-page="${page+1}" ${page===totalPages?'disabled':''} aria-label="Berikutnya">&rarr;</button>
+  `;
+  el.querySelectorAll('.page-btn[data-page]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const p=parseInt(btn.dataset.page,10);
+      if(p>=1 && p<=totalPages){ onChange(p); window.scrollTo({top:0,behavior:'smooth'}); }
+    });
+  });
+}
+
+function render(){
+  const q=(document.getElementById('liveSearch').value||'').trim();
+  const items=q ? allItems.filter(i=>matchesSearchTokens(i.kode+' '+i.deskripsi, q)) : allItems;
+
+  const showMKI = filterCompany!=='CFN';
+  const showCFN = filterCompany!=='MKI';
+  const combined = showMKI && showCFN; // tidak ada filter company -> tampilkan 2 bagian bertumpuk (MKI lalu CFN)
+
+  // Tampilan gabungan (tanpa filter company): semua kode barang ditampilkan apa adanya
+  // (termasuk stock 0) supaya harga tetap terlihat walau stock sedang kosong.
+  // Share per company (?company=MKI/CFN): hanya kode barang yang relevan untuk company itu.
+  const itemsMKI = combined ? items : (filterCompany==='MKI' ? items.filter(i=>i.mki>0) : items);
+  const itemsCFN = combined ? items : (filterCompany==='CFN' ? items.filter(i=>i.cfn>0) : items);
+
+  const totalMKI = itemsMKI.reduce((s,i)=>s+i.mki,0);
+  const totalCFN = itemsCFN.reduce((s,i)=>s+i.cfn,0);
+
+  // Kalau hasil filter/pencarian saat ini cuma punya stock di salah satu
+  // company (yang lain 0), sembunyikan saja section company yang kosong itu
+  // supaya tidak menampilkan tabel kosong yang tidak berguna.
+  const hideMKI = combined && totalMKI === 0 && totalCFN > 0;
+  const hideCFN = combined && totalCFN === 0 && totalMKI > 0;
+
+  document.getElementById('pageTitle').textContent = 'Laporan Lengkap Stock Gudang' + (filterCompany ? ' — '+filterCompany : '');
+  document.getElementById('pageMeta').textContent = new Date().toLocaleString('id-ID', {dateStyle:'full', timeStyle:'short'});
+
+  const summaryCards = [];
+  if(combined){
+    summaryCards.push(`<div class="summary-card"><div class="label">Total Kode Barang</div><div class="value">${Num(items.length)}</div></div>`);
+    if(!hideMKI) summaryCards.push(`<div class="summary-card"><div class="label">Total Unit MKI</div><div class="value">${Num(totalMKI)}</div></div>`);
+    if(!hideCFN) summaryCards.push(`<div class="summary-card"><div class="label">Total Unit CFN</div><div class="value">${Num(totalCFN)}</div></div>`);
+  } else if(showMKI){
+    summaryCards.push(`<div class="summary-card"><div class="label">Kode Barang MKI</div><div class="value">${Num(itemsMKI.length)}</div></div>
+      <div class="summary-card"><div class="label">Total Unit MKI</div><div class="value">${Num(totalMKI)}</div></div>`);
+  } else if(showCFN){
+    summaryCards.push(`<div class="summary-card"><div class="label">Kode Barang CFN</div><div class="value">${Num(itemsCFN.length)}</div></div>
+      <div class="summary-card"><div class="label">Total Unit CFN</div><div class="value">${Num(totalCFN)}</div></div>`);
+  }
+  document.getElementById('summaryBar').innerHTML = summaryCards.join('');
+
+  const totalPagesFor = n => Math.max(1, Math.ceil(n / PAGE_SIZE));
+
+  let sectionsHtml = '';
+  if(showMKI && !hideMKI){
+    const totalPagesMKI = totalPagesFor(itemsMKI.length);
+    if(pageState.mki>totalPagesMKI) pageState.mki=totalPagesMKI;
+    const pageItemsMKI = itemsMKI.slice((pageState.mki-1)*PAGE_SIZE, pageState.mki*PAGE_SIZE);
+    const pageInfo = itemsMKI.length>PAGE_SIZE ? ` &bull; halaman ${pageState.mki}/${totalPagesMKI} (${PAGE_SIZE} baris/halaman)` : '';
+    sectionsHtml += `<div class="company-section">
+      <h2><span class="badge">MKI</span> Stock Barang MKI</h2>
+      <div class="sub">${Num(itemsMKI.length)} kode barang &bull; total ${Num(totalMKI)} unit${pageInfo}</div>
+      <div class="table-scroll">${renderTable(pageItemsMKI, [{label:'Kode Barang',get:i=>i.kode},{label:'Deskripsi',get:i=>i.deskripsi},{label:'Stock MKI',get:i=>i.mki,num:true},{label:'Harga Satuan',get:i=>Rp(i.harga),raw:true}])}</div>
+      <div class="pagination" id="pgStockMKI"></div>
+    </div>`;
+  }
+  if(showCFN && !hideCFN){
+    const totalPagesCFN = totalPagesFor(itemsCFN.length);
+    if(pageState.cfn>totalPagesCFN) pageState.cfn=totalPagesCFN;
+    const pageItemsCFN = itemsCFN.slice((pageState.cfn-1)*PAGE_SIZE, pageState.cfn*PAGE_SIZE);
+    const pageInfo = itemsCFN.length>PAGE_SIZE ? ` &bull; halaman ${pageState.cfn}/${totalPagesCFN} (${PAGE_SIZE} baris/halaman)` : '';
+    sectionsHtml += `<div class="company-section">
+      <h2><span class="badge badge-cfn">CFN</span> Stock Barang CFN</h2>
+      <div class="sub">${Num(itemsCFN.length)} kode barang &bull; total ${Num(totalCFN)} unit${pageInfo}</div>
+      <div class="table-scroll">${renderTable(pageItemsCFN, [{label:'Kode Barang',get:i=>i.kode},{label:'Deskripsi',get:i=>i.deskripsi},{label:'Stock CFN',get:i=>i.cfn,num:true},{label:'Harga Satuan',get:i=>Rp(i.harga),raw:true}])}</div>
+      <div class="pagination" id="pgStockCFN"></div>
+    </div>`;
+  }
+  document.getElementById('sections').innerHTML = sectionsHtml;
+
+  if(showMKI && !hideMKI) renderPagination('pgStockMKI', pageState.mki, totalPagesFor(itemsMKI.length), p=>{ pageState.mki=p; render(); });
+  if(showCFN && !hideCFN) renderPagination('pgStockCFN', pageState.cfn, totalPagesFor(itemsCFN.length), p=>{ pageState.cfn=p; render(); });
+}
+
+function showContent(){
+  document.getElementById('status').style.display='none';
+  document.getElementById('content').style.display='block';
+  render();
+}
+
+async function main(){
+  const cached = loadCachedItems();
+
+  if (cached){
+    applyItems(cached.items);
+    showContent();
+    document.getElementById('liveSearch').addEventListener('input', () => { pageState.mki = 1; pageState.cfn = 1; render(); });
+
+    const isFresh = (Date.now() - cached.savedAt) < STOCK_CACHE_TTL_MS;
+    if (!isFresh){
+      try{
+        const freshItems = await fetchFreshItems();
+        saveCachedItems(freshItems);
+        applyItems(freshItems);
+        render();
+      }catch(e){ /* gagal refresh diam-diam, data cache yang sudah tampil tetap dipertahankan */ }
+    }
+    return;
+  }
+
+  try{
+    const items = await fetchFreshItems();
+    saveCachedItems(items);
+    applyItems(items);
+    showContent();
+    document.getElementById('liveSearch').addEventListener('input', () => { pageState.mki = 1; pageState.cfn = 1; render(); });
+  }catch(err){
+    document.getElementById('status').innerHTML = '<div style="color:#c0392b;">Gagal memuat data: '+esc(err.message)+'</div>';
+    console.error(err);
+  }
+}
+main();
+</script>
+</body>
+</html>

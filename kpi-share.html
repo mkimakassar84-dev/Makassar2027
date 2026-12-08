@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI Harian MKI Makassar</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1209;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;}
+#status{color:#fff;font-size:15px;text-align:center;opacity:.8;}
+#spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.2);border-top-color:#c17a5a;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+canvas{display:none;border-radius:12px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.5);}
+.btn-group{display:none;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:360px;}
+#btnWA{background:#25D366;color:#fff;border:none;border-radius:12px;padding:16px 0;font-size:18px;font-weight:700;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;}
+#btnSave{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:12px 0;font-size:14px;cursor:pointer;width:100%;}
+#note{color:rgba(255,255,255,.45);font-size:12px;text-align:center;max-width:320px;line-height:1.6;display:none;}
+#errMsg{display:none;color:#ff6b6b;font-size:14px;text-align:center;max-width:320px;}
+</style>
+</head>
+<body>
+<div id="spinner"></div>
+<div id="status">Mengambil data terkini…</div>
+<canvas id="kpiCanvas" width="1080" height="1350"></canvas>
+<div class="btn-group" id="btnGroup">
+<button id="btnWA">📲 Kirim ke WhatsApp</button>
+<button id="btnSave">Simpan ke Galeri</button>
+</div>
+<div id="note"></div>
+<div id="errMsg"></div>
+<script>
+
+const SID='1_uou6JDGV-Tm80oALMrduuj9ZIVWM1r9ppuQsYq7_qo';
+const Rp=v=>v?'Rp'+Math.round(v).toLocaleString('id-ID'):'Rp0';
+const Pct=v=>(v||0).toFixed(1)+'%';
+const Num=v=>(v||0).toLocaleString('id-ID');
+const N=v=>parseFloat(String(v||'').replace(/[^0-9.-]/g,''))||0;
+const Iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const S=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+const U=(a,f)=>new Set(a.map(f)).size;
+function pDate(s){if(!s)return null;const mo={jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,aug:7,sep:8,okt:9,oct:9,nov:10,des:11,dec:11};let m=s.match(/(\d{1,2})[-\s]+([A-Za-z]+)[-\s]+(\d{4})/);if(m){const k=mo[m[2].toLowerCase().slice(0,3)];if(k!==undefined)return new Date(+m[3],k,+m[1]);}m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);return null;}
+function csv(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++;}else if(c==='"')q=false;else f+=c;}else if(c==='"')q=true;else if(c===','){row.push(f.trim());f='';}else if(c==='\n'||c==='\r'){if(f||row.length){row.push(f.trim());rows.push(row);}row=[];f='';if(c==='\r'&&t[i+1]==='\n')i++;}else f+=c;}if(f||row.length){row.push(f.trim());rows.push(row);}return rows;}
+async function load(){
+  const g=id=>fetch('https://docs.google.com/spreadsheets/d/'+SID+'/export?format=csv&gid='+id+'&_='+Date.now()).then(r=>r.ok?r.text():Promise.reject(id));
+  document.getElementById('status').textContent='Mengambil data\u2027';
+  const [gT,rT,sT]=await Promise.all([g('1703817529'),g('1062237088'),g('1234708655')]);
+  const gR=csv(gT),rR=csv(rT),sR=csv(sT);
+  const T=new Date(),ts=Iso(T);
+  // month param dikirim dari tombol "Bagikan via WhatsApp" di KPI Monitoring —
+  // 'all' = Semua Bulan (sama seperti filter di layar), atau index bulan 0-11.
+  // Kalau parameter tidak ada (dibuka langsung tanpa lewat dashboard), fallback
+  // ke bulan berjalan seperti perilaku lama.
+  const params=new URLSearchParams(location.search);
+  const monthParam=params.get('month');
+  const isAll=monthParam==='all';
+  const mi=isAll ? null : (monthParam!==null ? parseInt(monthParam,10) : T.getMonth());
+  const tx=gR.slice(1).map(r=>({dt:pDate(r[0]),inv:r[1],amt:N(r[6]),qty:N(r[5]),kol:N(r[9]),stg:(r[10]||'').toLowerCase(),eks:(r[11]||'').toUpperCase(),sts:r[7]||'',co:r[8]||'',lok:(r[12]||'').trim(),isRetur:/^R[-\/]/i.test(r[1])||N(r[6])<0})).filter(t=>t.dt);
+  const tM=isAll ? tx : tx.filter(t=>t.dt.getMonth()===mi),tD=tM.filter(t=>Iso(t.dt)===ts);
+  const sM=S(tM,t=>t.amt),sD=S(tD,t=>t.amt);
+  const sMKI=S(tM.filter(t=>t.co==='MKI'),t=>t.amt),sCFN=S(tM.filter(t=>t.co==='CFN'),t=>t.amt);
+  const sDMKI=S(tD.filter(t=>t.co==='MKI'),t=>t.amt),sDCFN=S(tD.filter(t=>t.co==='CFN'),t=>t.amt);
+  const tMnr=tM.filter(t=>!t.isRetur), tDnr=tD.filter(t=>!t.isRetur);
+  const iM=U(tMnr,t=>t.inv),iD=U(tDnr,t=>t.inv);
+  const iMKI=U(tMnr.filter(t=>t.co==='MKI'),t=>t.inv),iCFN=U(tMnr.filter(t=>t.co==='CFN'),t=>t.inv);
+  const iDMKI=U(tDnr.filter(t=>t.co==='MKI'),t=>t.inv),iDCFN=U(tDnr.filter(t=>t.co==='CFN'),t=>t.inv);
+  const nh=tMnr,nhD=tDnr; // OTD dihitung dari SEMUA invoice non-retur, termasuk Hand Carry
+  const oT=U(nh,t=>t.inv),oH=U(nh.filter(t=>t.stg==='complete'&&t.sts==='Same Day'),t=>t.inv);
+  const oPct=oT>0?(oH/oT)*100:0;
+  const oDt=U(nhD,t=>t.inv),oDh=U(nhD.filter(t=>t.stg==='complete'&&t.sts==='Same Day'),t=>t.inv);
+  const oDpct=oDt>0?(oDh/oDt)*100:null;
+  const qty=S(nh,t=>t.qty),kol=S(nh,t=>t.kol);
+  const lkM={};tM.forEach(t=>{if(!t.lok)return;if(!lkM[t.lok])lkM[t.lok]=new Set();lkM[t.lok].add(t.inv);});
+  const lkList=Object.entries(lkM).sort((a,b)=>b[1].size-a[1].size);
+  const lkAllTime=U(tx.filter(t=>t.lok),t=>t.lok);
+  const rh=rR[0],iRd=rh.findIndex(x=>x.includes('Date')),iRp=rh.findIndex(x=>x.toLowerCase().includes('pelunasan')),iRc=rh.findIndex(x=>x.toLowerCase().includes('company'));
+  const rv=rR.slice(1).map(r=>({dt:pDate(r[iRd]),p:N(r[iRp]),co:r[iRc]||''})).filter(r=>r.dt);
+  const rM=isAll ? S(rv,r=>r.p) : S(rv.filter(r=>r.dt.getMonth()===mi),r=>r.p),rD=S(rv.filter(r=>Iso(r.dt)===ts),r=>r.p);
+  const rMKI=isAll ? S(rv.filter(r=>r.co==='MKI'),r=>r.p) : S(rv.filter(r=>r.dt.getMonth()===mi&&r.co==='MKI'),r=>r.p),rCFN=isAll ? S(rv.filter(r=>r.co==='CFN'),r=>r.p) : S(rv.filter(r=>r.dt.getMonth()===mi&&r.co==='CFN'),r=>r.p);
+  const rDMKI=S(rv.filter(r=>Iso(r.dt)===ts&&r.co==='MKI'),r=>r.p),rDCFN=S(rv.filter(r=>Iso(r.dt)===ts&&r.co==='CFN'),r=>r.p);
+  const col=sM>0?(rM/sM)*100:0;
+  const colD=sD>0?(rD/sD)*100:null;
+  // Target Sales/Revenue bulan berjalan: sheet Sales SUM, kolom AS (nama
+  // bulan, index 44) & AT (target, index 45). Tidak ada target untuk "Semua Bulan".
+  const MO_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const targetRow=isAll ? null : sR.find(r=>(r[44]||'').trim().toLowerCase()===MO_EN[mi].toLowerCase());
+  const targetSM=targetRow?N(targetRow[45]):0;
+  // Target 1 tahun (jumlah target semua bulan) — dipakai khusus saat "Semua Bulan" dipilih.
+  const annualTarget=S(MO_EN.map(name=>sR.find(r=>(r[44]||'').trim().toLowerCase()===name.toLowerCase())).filter(Boolean),r=>N(r[45]));
+  const daysInMonth=isAll ? null : new Date(T.getFullYear(),mi+1,0).getDate();
+  const TARGET_INVOICE=280;
+  // Bulan yang sudah lewat (bukan "Semua Bulan" dan bukan bulan berjalan) —
+  // kolom "Target Hari Ini"/"Target Harian" tidak relevan lagi untuk laporan ini.
+  const isElapsed = !isAll && mi < T.getMonth();
+  return {T,ts,mi,isAll,isElapsed,sM,sD,sMKI,sCFN,sDMKI,sDCFN,iM,iD,iMKI,iCFN,iDMKI,iDCFN,rM,rD,rMKI,rCFN,rDMKI,rDCFN,oPct,oDpct,oH,oT,oDh,oDt,qty,kol,lkList,lkTot:Object.keys(lkM).length,lkAllTime,col,colD,targetSM,annualTarget,daysInMonth,TARGET_INVOICE};
+}
+function draw(d){
+  const W=1080,GAP=24,L=40,CW=488,T1=118;
+  const CH1=360,CH2=344,CH3=302; // tinggi row1 (Sales/Revenue), row2 (Invoice/OTD), row3 (Ratio/Wilayah)
+  const T2=T1+CH1+GAP,T3=T2+CH2+GAP,H=T3+CH3+40+56;
+  const cv=document.getElementById('kpiCanvas'),cx=cv.getContext('2d');
+  cv.height=H;
+  const MO=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const DY=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  cx.fillStyle='#f8f5f0';cx.fillRect(0,0,W,H);
+  const hg=cx.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#c17a5a');hg.addColorStop(1,'#a85d3f');
+  cx.fillStyle=hg;cx.fillRect(0,0,W,106);
+  cx.fillStyle='rgba(255,255,255,.65)';cx.font='600 20px system-ui';cx.fillText('MKI \u2014 CABANG MAKASSAR',44,34);
+  cx.fillStyle='#fff';cx.font='bold 28px system-ui';cx.fillText('Dashboard Kinerja Bisnis MKI Makassar 2027',44,74);
+  cx.fillStyle='rgba(255,255,255,.75)';cx.font='400 18px system-ui';cx.textAlign='right';
+  cx.fillText(d.isElapsed ? (MO[d.mi]+' '+d.T.getFullYear()) : (DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()),W-44,62);cx.textAlign='left';
+  function bar(x,y,w,p,t){const h=p>=(t||100);cx.fillStyle='#e8e0d4';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=h?'#4d8a5c':'#b84040';cx.fillRect(x,y,f,7);}}
+  function bdg(x,y,p,t){const h=p>=(t||100);const s=h?'\u2713 TARGET HIT':'\u26a0 BELUM ACHIEVE';cx.font='bold 13px system-ui';const bw=cx.measureText(s).width+20;cx.fillStyle=h?'#dceede':'#f3dad6';cx.fillRect(x,y,bw,24);cx.fillStyle=h?'#4d6b46':'#8c3c30';cx.fillText(s,x+10,y+16);}
+  // Versi 3-tingkat (dipakai khusus Sales/Revenue/Invoice): merah <65%, kuning
+  // 65%-<100% (ON PROGRESS), hijau >=100% (ACHIEVED).
+  function tier3(p,t){const target=t||100;return p>=target?'hit':(p>=65?'progress':'miss');}
+  function bar3(x,y,w,p,t){const lvl=tier3(p,t);const color=lvl==='hit'?'#4d8a5c':lvl==='progress'?'#c99a3a':'#b84040';cx.fillStyle='#e8e0d4';cx.fillRect(x,y,w,7);const f=Math.min(p/100,1)*w;if(f>0){cx.fillStyle=color;cx.fillRect(x,y,f,7);}}
+  function bdg3(x,y,p,t){const lvl=tier3(p,t);const s=lvl==='hit'?'\u2713 ACHIEVED':lvl==='progress'?'\u23f3 ON PROGRESS':'\u26a0 BELUM ACHIEVE';const bg=lvl==='hit'?'#dceede':lvl==='progress'?'#faf0d3':'#f3dad6';const fg=lvl==='hit'?'#4d6b46':lvl==='progress'?'#8a6d1f':'#8c3c30';cx.font='bold 13px system-ui';const bw=cx.measureText(s).width+20;cx.fillStyle=bg;cx.fillRect(x,y,bw,24);cx.fillStyle=fg;cx.fillText(s,x+10,y+16);}
+  function co(x,y,vm,vc){cx.fillStyle='#c17a5a';cx.font='bold 14px system-ui';cx.fillText('MKI',x,y);cx.fillStyle='#2a2520';cx.font='400 14px system-ui';cx.fillText(vm,x+30,y);cx.fillStyle='#7a9872';cx.font='bold 14px system-ui';cx.fillText('CFN',x+210,y);cx.fillStyle='#2a2520';cx.font='400 14px system-ui';cx.fillText(vc,x+240,y);}
+  // Box "TARGET HARIAN": label + Hari ini + (opsional target/hari) + badge
+  // hijau/merah Daily Achieved/Not Achieved + (opsional) breakdown MKI/CFN.
+  function dailyBox(x,y,w,opt){
+    const hasToday=opt.todayValue!==undefined;
+    const hasTarget=opt.targetPerDay!==undefined;
+    const hasBreak=!!opt.breakdown;
+    const h=18+(hasToday?20:0)+(hasTarget?22:0)+30+(hasBreak?42:0)+18;
+    cx.fillStyle='#e2e6ea';cx.fillRect(x,y,w,h);cx.strokeStyle='#b9c2cc';cx.lineWidth=1;cx.strokeRect(x,y,w,h);
+    let yy=y+22;
+    cx.fillStyle='#6b7787';cx.font='bold 11px system-ui';cx.fillText('TARGET HARIAN',x+14,yy);
+    yy+=4;
+    if(hasToday){
+      yy+=18;
+      const lbl='Hari ini'+(opt.todayLabel?' ('+opt.todayLabel+')':'')+': ';
+      cx.fillStyle='#5c574f';cx.font='400 13px system-ui';cx.fillText(lbl,x+14,yy);
+      const wLbl=cx.measureText(lbl).width;
+      cx.fillStyle='#2a2520';cx.font='bold 14px system-ui';cx.fillText(opt.todayValue,x+14+wLbl+2,yy);
+    }
+    if(hasTarget){yy+=18;cx.fillStyle='#5c574f';cx.font='400 13px system-ui';cx.fillText('Target/hari: '+opt.targetPerDay,x+14,yy);}
+    yy+=24;
+    if(opt.achieved!==undefined){
+      const ok=opt.achieved;const s=ok?'\u2713 DAILY ACHIEVED':'\u2715 DAILY NOT ACHIEVED';cx.font='bold 12px system-ui';const bw=cx.measureText(s).width+18;
+      cx.fillStyle=ok?'#dceede':'#f3dad6';cx.fillRect(x+14,yy-15,bw,22);cx.fillStyle=ok?'#4d6b46':'#8c3c30';cx.fillText(s,x+23,yy+1);
+    } else if(opt.note){
+      cx.fillStyle='#8a7d6a';cx.font='italic 12px system-ui';cx.fillText(opt.note,x+14,yy+1);
+    }
+    if(hasBreak){
+      yy+=22;cx.strokeStyle='#b9c2cc';cx.beginPath();cx.moveTo(x+14,yy);cx.lineTo(x+w-14,yy);cx.stroke();
+      yy+=22;cx.fillStyle='#5c574f';cx.font='400 12px system-ui';cx.fillText('Breakdown Hari Ini',x+14,yy);
+      cx.fillStyle='#c17a5a';cx.font='bold 12px system-ui';cx.textAlign='right';cx.fillText('MKI '+opt.breakdown[0]+'   CFN '+opt.breakdown[1],x+w-14,yy);cx.textAlign='left';
+    }
+    return h;
+  }
+  function card(x,y,w,h,o){
+    cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.strokeStyle='#ddd6cc';cx.lineWidth=1;cx.strokeRect(x,y,w,h);
+    cx.fillStyle='#9a7a5a';cx.font='bold 14px system-ui';cx.fillText(o.lbl,x+22,y+30);
+    cx.fillStyle=o.vc||'#2a2520';cx.font='bold '+(o.fs||32)+'px system-ui';cx.fillText(o.val,x+22,y+72);
+    let yy=y+94;
+    if(o.s1){cx.fillStyle='#6a5a4a';cx.font='400 14px system-ui';cx.fillText(o.s1,x+22,yy);
+      if(o.s1big){const wLbl=cx.measureText(o.s1).width;cx.fillStyle='#2a2520';cx.font='bold 15px system-ui';cx.fillText(o.s1big,x+22+wLbl+2,yy);}
+      yy+=20;}
+    if(o.co){co(x+22,yy,o.co[0],o.co[1]);yy+=20;}
+    if(o.s2){cx.fillStyle='#6a5a4a';cx.font='400 13px system-ui';cx.fillText(o.s2,x+22,yy);yy+=18;}
+    if(o.s3){cx.fillStyle='#6a5a4a';cx.font='400 13px system-ui';cx.fillText(o.s3,x+22,yy);yy+=18;}
+    if(o.pct!==undefined){yy+=4;(o.threeTier?bar3:bar)(x+22,yy,w-44,o.pct,o.tgt);yy+=14;(o.threeTier?bdg3:bdg)(x+22,yy,o.pct,o.tgt);yy+=32;}
+    if(o.daily){dailyBox(x+22,yy,w-44,o.daily);}
+    else if(o.dailyNote){cx.fillStyle='#8a7d6a';cx.font='italic 12px system-ui';cx.fillText(o.dailyNote,x+22,yy+14);}
+  }
+  // Target harian DINAMIS: (sisa target yang belum tercapai) ÷ (sisa hari
+  // termasuk hari ini) — sama seperti logika di dashboard, bukan lagi rata-rata
+  // flat (target bulanan ÷ jumlah hari sebulan).
+  const dayOfMonth=d.T.getDate();
+  // Menghitung jumlah hari kerja (Senin-Sabtu) dalam suatu rentang tanggal —
+  // Minggu tidak dihitung sebagai hari kerja untuk target harian.
+  function countWorkdays(year,monthIdx,startDay,endDay){
+    let count=0;
+    for(let dd=startDay; dd<=endDay; dd++){ if(new Date(year,monthIdx,dd).getDay()!==0) count++; }
+    return count;
+  }
+  const isSundayToday=d.T.getDay()===0;
+  const workdaysRemaining=(d.isAll||d.isElapsed) ? 1 : Math.max(countWorkdays(d.T.getFullYear(),d.T.getMonth(),dayOfMonth,d.daysInMonth),1);
+  const dTgtSales=(d.isAll||d.isElapsed||isSundayToday) ? 0 : Math.max(d.targetSM-(d.sM-d.sD),0)/workdaysRemaining;
+  const dTgtRev=(d.isAll||d.isElapsed||isSundayToday) ? 0 : Math.max(d.targetSM-(d.rM-d.rD),0)/workdaysRemaining;
+  const iTgt=(d.isAll||d.isElapsed||isSundayToday) ? 0 : Math.max(d.TARGET_INVOICE-(d.iM-d.iD),0)/workdaysRemaining;
+  const todayDM=d.T.getDate()+' '+MO[d.T.getMonth()];
+  const moLabel=d.isAll ? 'SEMUA BULAN' : MO[d.mi].toUpperCase();
+  const noTargetNote='Target tersedia per bulan \u2014 pilih bulan spesifik di dashboard';
+  card(L,T1,CW,CH1,{lbl:'TOTAL SALES \u2014 '+moLabel,val:Rp(d.sM),co:[Rp(d.sMKI),Rp(d.sCFN)],
+    s2:d.targetSM>0?('Target: '+Rp(d.targetSM)+'  \u2014  Capaian: '+Pct((d.sM/d.targetSM)*100)):(d.isAll&&d.annualTarget>0?('Target 1 Tahun: '+Rp(d.annualTarget)+'  \u2014  Capaian: '+Pct((d.sM/d.annualTarget)*100)):(d.isAll?noTargetNote:null)),
+    pct:d.targetSM>0?(d.sM/d.targetSM)*100:(d.isAll&&d.annualTarget>0?(d.sM/d.annualTarget)*100:undefined), threeTier:true,
+    daily:(d.targetSM>0 && !d.isElapsed)?{todayValue:Rp(d.sD),todayLabel:todayDM,targetPerDay:Rp(dTgtSales),achieved:isSundayToday?undefined:Math.round(d.sD)>=Math.round(dTgtSales),note:isSundayToday?'Hari Minggu \u2014 tidak dihitung sebagai target harian':null,breakdown:[Rp(d.sDMKI),Rp(d.sDCFN)]}:null});
+  card(L+CW+GAP,T1,CW,CH1,{lbl:'TOTAL REVENUE \u2014 '+moLabel,val:Rp(d.rM),co:[Rp(d.rMKI),Rp(d.rCFN)],
+    s2:d.targetSM>0?('Target: '+Rp(d.targetSM)+'  \u2014  Capaian: '+Pct((d.rM/d.targetSM)*100)):(d.isAll&&d.annualTarget>0?('Target 1 Tahun: '+Rp(d.annualTarget)+'  \u2014  Capaian: '+Pct((d.rM/d.annualTarget)*100)):(d.isAll?noTargetNote:null)),
+    pct:d.targetSM>0?(d.rM/d.targetSM)*100:(d.isAll&&d.annualTarget>0?(d.rM/d.annualTarget)*100:undefined), threeTier:true,
+    daily:(d.targetSM>0 && !d.isElapsed)?{todayValue:Rp(d.rD),todayLabel:todayDM,targetPerDay:Rp(dTgtRev),achieved:isSundayToday?undefined:Math.round(d.rD)>=Math.round(dTgtRev),note:isSundayToday?'Hari Minggu \u2014 tidak dihitung sebagai target harian':null,breakdown:[Rp(d.rDMKI),Rp(d.rDCFN)]}:null});
+  card(L,T2,CW,CH2,{lbl:'TOTAL INVOICE \u2014 '+moLabel,val:Num(d.iM),fs:44,co:[Num(d.iMKI)+' inv',Num(d.iCFN)+' inv'],
+    s2:d.isAll?noTargetNote:null,
+    pct:d.isAll?undefined:(d.iM>0?(d.iM/280)*100:0), threeTier:true,
+    daily:(d.isAll||d.isElapsed)?null:{todayValue:Num(d.iD)+' invoice',todayLabel:todayDM,targetPerDay:Num(Math.round(iTgt)),achieved:isSundayToday?undefined:Math.round(d.iD)>=Math.round(iTgt),note:isSundayToday?'Hari Minggu \u2014 tidak dihitung sebagai target harian':null,breakdown:[Num(d.iDMKI),Num(d.iDCFN)]}});
+  card(L+CW+GAP,T2,CW,CH2,{lbl:'OTD ACCURACY \u2014 '+moLabel,val:Pct(d.oPct),fs:44,vc:d.oPct>=80?'#4d8a5c':'#b84040',s2:Num(d.oH)+' Same Day / '+Num(d.oT)+' invoice (termasuk HC)',s3:'Total Qty: '+Num(d.qty)+'  |  Total Koli: '+Num(d.kol),pct:d.oPct,tgt:80,daily:(d.isAll||d.isElapsed)?null:{todayValue:(d.oDt>0?Pct(d.oDpct):'\u2014')+' ('+Num(d.oDh)+'/'+Num(d.oDt)+' inv)',achieved:d.oDt>=1?(d.oDpct>=80):undefined,note:d.oDt===0?'Belum ada invoice hari ini':null}});
+  card(L,T3,CW,CH3,{lbl:'SALES TO REVENUE RATIO',val:Pct(d.col),fs:44,s1:'Sales: '+Rp(d.sM),s2:'Revenue: '+Rp(d.rM)});
+  const wx=L+CW+GAP,wy=T3,ww=CW,wh=CH3;
+  cx.fillStyle='#fff';cx.fillRect(wx,wy,ww,wh);cx.strokeStyle='#ddd6cc';cx.lineWidth=1;cx.strokeRect(wx,wy,ww,wh);
+  cx.fillStyle='#9a7a5a';cx.font='bold 14px system-ui';cx.fillText('PERFORMA WILAYAH \u2014 '+moLabel,wx+22,wy+30);
+  cx.fillStyle='#2a2520';cx.font='bold 36px system-ui';cx.fillText(Num(d.lkTot)+' area aktif',wx+22,wy+72);
+  cx.fillStyle='#9a7a5a';cx.font='bold 12px system-ui';cx.fillText('TOP 5 WILAYAH',wx+22,wy+96);
+  d.lkList.slice(0,5).forEach((e,i)=>{cx.fillStyle='#3a3530';cx.font='400 14px system-ui';cx.fillText((i+1)+'. '+e[0],wx+22,wy+114+i*22);cx.fillStyle='#c17a5a';cx.font='bold 14px system-ui';cx.textAlign='right';cx.fillText(Num(e[1].size)+' inv',wx+ww-22,wy+114+i*22);cx.textAlign='left';});
+  cx.fillStyle='#efe8df';cx.fillRect(0,H-56,W,56);
+  cx.fillStyle='#a08060';cx.font='400 13px system-ui';cx.fillText('mkimakassar84-dev.github.io/Makassar2027  \u2022  '+new Date().toLocaleString('id-ID'),44,H-20);
+}
+function cap(d){
+  const DY=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const MO=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  if(d.isElapsed) return '\ud83d\udcca *Report Capaian Bulan '+MO[d.mi]+'*';
+  return '\ud83d\udcca *Report '+DY[d.T.getDay()]+', '+d.T.getDate()+' '+MO[d.T.getMonth()]+' '+d.T.getFullYear()+'*';
+}
+async function main(){
+  try{
+    const data=await load();document.getElementById('status').textContent='Membuat gambar\u2027';draw(data);
+    document.getElementById('spinner').style.display='none';document.getElementById('status').style.display='none';
+    const cv=document.getElementById('kpiCanvas');cv.style.display='block';document.getElementById('btnGroup').style.display='flex';
+    const c=cap(data),fn='Report-MKI-'+data.ts+'.png';
+    // Pre-generate blob & File SEBELUM user menekan tombol, supaya saat
+    // navigator.share() dipanggil di dalam click handler tidak ada jeda
+    // async lain — ini krusial agar Safari/iOS tidak menolak permintaan share
+    // karena kehilangan konteks "user gesture".
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const file=new File([blob],fn,{type:'image/png'});
+    const canShareFile = !!(navigator.canShare && navigator.canShare({files:[file]}));
+    function fallbackShare(){
+      const a=document.createElement('a');a.download=fn;a.href=cv.toDataURL('image/png');a.click();
+      setTimeout(()=>window.open('https://wa.me/?text='+encodeURIComponent(c),'_blank'),800);
+      const n=document.getElementById('note');n.textContent='Gambar disimpan. Kirim dari galeri ke WhatsApp.';n.style.display='block';
+    }
+    document.getElementById('btnWA').addEventListener('click',()=>{
+      if(navigator.share&&canShareFile){
+        navigator.share({files:[file],title:'Report '+data.ts,text:c}).catch(e=>{
+          if(e&&e.name==='AbortError')return;
+          fallbackShare();
+        });
+        return;
+      }
+      fallbackShare();
+    });
+    document.getElementById('btnSave').addEventListener('click',()=>{const a=document.createElement('a');a.download=fn;a.href=cv.toDataURL('image/png');a.click();});
+  }catch(err){
+    document.getElementById('spinner').style.display='none';document.getElementById('status').style.display='none';
+    const e=document.getElementById('errMsg');e.style.display='block';e.textContent='Gagal: '+err.message;console.error(err);
+  }
+}
+main();
+</script>
+</body>
+</html>
