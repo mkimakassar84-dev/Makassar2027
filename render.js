@@ -4539,11 +4539,16 @@ function renderFOQtyMatrixTable(fo) {
 const RC_PAGE_SIZE = 10;
 let rcReturState = { search: '', page: 1 };
 
-function rcBreakdownTable(rows, labelHead, withValue) {
+function rcBreakdownTable(rows, labelHead, withValue, totalCount, totalValue) {
   if (!rows.length) return '<p class="panel-note">Belum ada data.</p>';
+  // Persentase dihitung terhadap TOTAL seluruh data (bukan hanya baris yang tampil, mis. Top 10).
+  const tc = totalCount > 0 ? totalCount : sum(rows, r => r.count);
+  const tv = totalValue > 0 ? totalValue : sum(rows, r => r.value);
+  const pc = r => fmtPct(tc > 0 ? (r.count / tc) * 100 : 0);
+  const pv = r => fmtPct(tv > 0 ? (r.value / tv) * 100 : 0);
   return `<table class="data-table data-table-compact">
-    <thead><tr><th>${labelHead}</th><th>Jumlah</th>${withValue ? '<th>Nilai</th>' : ''}</tr></thead>
-    <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${fmtNum(r.count)}</td>${withValue ? `<td>${fmtRupiah(r.value)}</td>` : ''}</tr>`).join('')}</tbody>
+    <thead><tr><th>${labelHead}</th><th>Jumlah</th><th>%</th>${withValue ? '<th>Nilai</th><th>% Nilai</th>' : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${fmtNum(r.count)}</td><td>${pc(r)}</td>${withValue ? `<td>${fmtRupiah(r.value)}</td><td>${pv(r)}</td>` : ''}</tr>`).join('')}</tbody>
   </table>`;
 }
 
@@ -4576,9 +4581,9 @@ function renderReturnComplaintSection(m) {
     </div>
 
     <div class="rc-grid">
-      <div class="panel"><h3>Return per Alasan</h3>${rcBreakdownTable(rt.byAlasan, 'Alasan Retur', true)}</div>
-      <div class="panel"><h3>Return per Company</h3>${rcBreakdownTable(rt.byCompany, 'Company', true)}</div>
-      <div class="panel"><h3>Return per Kode Barang (Top 10)</h3>${rcBreakdownTable(rt.byKodeBarang, 'Kode Barang', true)}</div>
+      <div class="panel"><h3>Return per Alasan</h3>${rcBreakdownTable(rt.byAlasan, 'Alasan Retur', true, rt.totalCount, rt.totalAmount)}</div>
+      <div class="panel"><h3>Return per Company</h3>${rcBreakdownTable(rt.byCompany, 'Company', true, rt.totalCount, rt.totalAmount)}</div>
+      <div class="panel"><h3>Return per Kode Barang (Top 10)</h3>${rcBreakdownTable(rt.byKodeBarang, 'Kode Barang', true, rt.totalCount, rt.totalAmount)}</div>
     </div>
 
     <div class="panel">
@@ -4617,10 +4622,10 @@ function renderReturnComplaintSection(m) {
     </div>
 
     <div class="rc-grid">
-      <div class="panel"><h3>Complaint per Status</h3>${rcBreakdownTable(cp.byStatus, 'Status', false)}</div>
-      <div class="panel"><h3>Keputusan / Tindak Lanjut</h3>${rcBreakdownTable(cp.byKeputusan, 'Keputusan', false)}</div>
-      <div class="panel"><h3>Bentuk Kerusakan</h3>${rcBreakdownTable(cp.byBentuk, 'Bentuk Kerusakan', false)}</div>
-      <div class="panel"><h3>Complaint per Kode Barang (Top 10)</h3>${rcBreakdownTable(cp.byKodeBarang, 'Kode Barang', false)}</div>
+      <div class="panel"><h3>Complaint per Status</h3>${rcBreakdownTable(cp.byStatus, 'Status', false, cp.totalCount)}</div>
+      <div class="panel"><h3>Keputusan / Tindak Lanjut</h3>${rcBreakdownTable(cp.byKeputusan, 'Keputusan', false, cp.totalCount)}</div>
+      <div class="panel"><h3>Bentuk Kerusakan</h3>${rcBreakdownTable(cp.byBentuk, 'Bentuk Kerusakan', false, cp.totalCount)}</div>
+      <div class="panel"><h3>Complaint per Kode Barang (Top 10)</h3>${rcBreakdownTable(cp.byKodeBarang, 'Kode Barang', false, cp.totalCount)}</div>
     </div>
   `;
   document.getElementById('s12').innerHTML = html;
