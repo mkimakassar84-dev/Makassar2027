@@ -3223,10 +3223,12 @@ function renderStockSection(m) {
       <div class="kpi-card company-mki">
         <div class="kpi-label">Stock MKI</div>
         <div class="kpi-value">${fmtNum(st.totalStockMKI)} unit</div>
+        <div class="kpi-sub">Nilai stok: <strong>${fmtRupiah(st.nilaiStockMKI)}</strong></div>
       </div>
       <div class="kpi-card company-cfn">
         <div class="kpi-label">Stock CFN</div>
         <div class="kpi-value">${fmtNum(st.totalStockCFN)} unit</div>
+        <div class="kpi-sub">Nilai stok: <strong>${fmtRupiah(st.nilaiStockCFN)}</strong></div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Barang Stock Tidak Bergerak</div>
@@ -3236,7 +3238,7 @@ function renderStockSection(m) {
       <div class="kpi-card">
         <div class="kpi-label">Nilai Stock Gudang</div>
         <div class="kpi-value kpi-value-rupiah">${fmtRupiah(st.totalNilaiStockGD)}</div>
-        <div class="kpi-sub">Harga satuan &times; total stock MKI &amp; CFN</div>
+        <div class="kpi-sub">MKI + CFN (harga satuan &times; stock)</div>
       </div>
     </div>
 

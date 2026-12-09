@@ -719,6 +719,8 @@ function buildStock(stockRows, transactions) {
   const totalStockCFN = sum(items, i => i.stockCFN);
   const totalStockAll = sum(items, i => i.stockTotal);
   const totalNilaiStockGD = sum(items, i => i.nilaiStockGD);
+  const nilaiStockMKI = sum(items, i => i.harga * i.stockMKI);
+  const nilaiStockCFN = sum(items, i => i.harga * i.stockCFN);
 
   const tx2027 = filterYear(transactions, CURRENT_YEAR);
   const salesByKode = new Map();
@@ -732,7 +734,7 @@ function buildStock(stockRows, transactions) {
     .map(i => ({ ...i, qtyTerjual: salesByKode.get(i.kode) }));
 
   return {
-    items, totalStockMKI, totalStockCFN, totalStockAll, totalNilaiStockGD,
+    items, totalStockMKI, totalStockCFN, totalStockAll, totalNilaiStockGD, nilaiStockMKI, nilaiStockCFN,
     itemCount: items.length,
     stockTidakTerjual, stockTerjualDibawah5,
   };
