@@ -1350,7 +1350,53 @@ function computeHariKerjaBerjalan_(name, yearMonthKey, holidaySet) {
   return count;
 }
 
+/* ---- Normalisasi baris DATA_ARCHIVE (KPI Personel) ----
+   Tujuan: data tetap terbaca walau format sel berubah/ada kolom disisipkan-dihapus.
+   - Nama kolom dicocokkan tanpa peduli huruf besar/kecil & spasi (bukan posisi kolom).
+   - YearMonth 'K2026.0-12', '2026-12', 'K2026-12 ' -> 'K2026-12'.
+   - Nama personel di-trim & huruf besar.
+   - Nilai harian: 1/TRUE/YA -> '1', 0/FALSE/TIDAK -> '0'; jam '8.12', '08:12:00' -> '8:12'.
+   - Kalau ada baris ganda untuk orang+bulan yang sama, dipakai yang paling banyak terisi
+     (baris sampah/kosong tidak menimpa data asli). */
+const KPI_ARCHIVE_FIELDS_ = ['PersonSheet','YearMonth','Row13','Row14','Row15','Row16','Row17','Row18','Row19','Row20','Row21','Row22','JamDatang','JamPulang','Submitted','Evid13','Evid14','Evid15','Evid16','Evid17','Evid18','Evid19','Evid20','Evid21','Evid22','LastUpdated'];
+function kpiNormalizeRows(rows) {
+  const canon = {};
+  KPI_ARCHIVE_FIELDS_.forEach(f => { canon[f.toLowerCase()] = f; });
+  const ON = { '1':1, '1.0':1, 'TRUE':1, 'YA':1, 'Y':1, 'V':1, '\u2713':1 };
+  const OFF = { '0':1, '0.0':1, 'FALSE':1, 'TIDAK':1, 'N':1 };
+  const boolTok = t => { const u = String(t).trim().toUpperCase(); return ON[u] ? '1' : (OFF[u] ? '0' : ''); };
+  const timeTok = t => {
+    const m = /^\s*(\d{1,2})\s*[:.]\s*(\d{2})(?:\s*[:.]\s*\d{2})?\s*$/.exec(String(t));
+    return m ? (parseInt(m[1], 10) + ':' + m[2]) : '';
+  };
+  const mapList = (v, fn) => String(v === undefined || v === null ? '' : v).split(',').map(fn).join(',');
+  const best = {};
+  (rows || []).forEach(raw => {
+    const r = {};
+    Object.keys(raw).forEach(k => {
+      const ck = canon[String(k).replace(/\s+/g, '').toLowerCase()];
+      if (ck) r[ck] = raw[k]; else if (!(k in r)) r[k] = raw[k];
+    });
+    const person = String(r.PersonSheet == null ? '' : r.PersonSheet).trim().toUpperCase();
+    const ymm = /(\d{4})(?:\.\d+)?\s*[-\/. ]\s*(\d{1,2})/.exec(String(r.YearMonth == null ? '' : r.YearMonth));
+    if (!person || !ymm) return;
+    const mm = parseInt(ymm[2], 10);
+    if (mm < 1 || mm > 12) return;
+    r.PersonSheet = person;
+    r.YearMonth = 'K' + ymm[1] + '-' + String(mm).padStart(2, '0');
+    r.Submitted = mapList(r.Submitted, boolTok);
+    for (let n = 13; n <= 22; n++) r['Row' + n] = mapList(r['Row' + n], boolTok);
+    r.JamDatang = mapList(r.JamDatang, timeTok);
+    r.JamPulang = mapList(r.JamPulang, timeTok);
+    r._filled = r.Submitted.split(',').filter(x => x === '1').length;
+    const key = person + '|' + r.YearMonth;
+    if (!best[key] || r._filled >= best[key]._filled) best[key] = r;
+  });
+  return Object.keys(best).map(k => best[k]);
+}
+
 function computeKpiPersonelMetrics(rows, dinasRows) {
+  rows = kpiNormalizeRows(rows);
   const splitArr = v => toStr(v).split(',');
   const dinasRanges = buildDinasRanges_(dinasRows);
 
@@ -1365,7 +1411,7 @@ function computeKpiPersonelMetrics(rows, dinasRows) {
     if (KPI_PERSONEL_LIST.indexOf(person) === -1 && person !== 'MAKASSAR') return;
     if (!byPersonMonth[person]) byPersonMonth[person] = {};
     byPersonMonth[person][ym] = r;
-    monthsSet.add(ym);
+    if (ym.indexOf('K' + CURRENT_YEAR + '-') === 0 && r._filled > 0) monthsSet.add(ym); // hanya bulan tahun berjalan yang sudah ada isinya
   });
 
   // Hari dianggap "libur bersama" kalau SEMUA 8 personel sama sekali tidak
@@ -1482,12 +1528,10 @@ function computeKpiPersonelMetrics(rows, dinasRows) {
   // terisi di bulan-bulan berikutnya tanpa perlu update kode lagi — plus 1 opsi
   // "Semua Bulan" (ALL) di paling atas untuk lihat akumulasi seluruh bulan yang
   // sudah ada datanya sekaligus.
-  const yearsPresent = new Set(dataMonths.map(m => (m.match(/^K(\d{4})/) || [])[1]).filter(Boolean));
-  if (yearsPresent.size === 0) yearsPresent.add(String(new Date().getFullYear()));
+  // Filter bulan: "Semua Bulan" + Januari s.d. Desember tahun berjalan (CURRENT_YEAR).
   const months = ['ALL'];
-  Array.from(yearsPresent).sort().forEach(y => {
-    for (let mm = 1; mm <= 12; mm++) months.push('K' + y + '-' + String(mm).padStart(2, '0'));
-  });
+  for (let mm = 1; mm <= 12; mm++) months.push('K' + CURRENT_YEAR + '-' + String(mm).padStart(2, '0'));
+  const defaultMonth = latestMonth || ('K' + CURRENT_YEAR + '-01');
 
   function computeForMonth(ym) {
     const people = KPI_PERSONEL_LIST.map(name => {
@@ -1519,13 +1563,13 @@ function computeKpiPersonelMetrics(rows, dinasRows) {
   const byMonth = {};
   months.forEach(ym => { byMonth[ym] = computeForMonth(ym); });
 
-  const current = latestMonth ? byMonth[latestMonth] : { people: [], avgPercent: 0, totalJamTeam: 0, best: null, yearMonth: null };
+  const current = byMonth[defaultMonth] || { people: [], avgPercent: 0, totalJamTeam: 0, best: null, yearMonth: null };
 
   return {
     months,
     byMonth,
     byPersonMonth,
-    currentMonthLabel: latestMonth,
+    currentMonthLabel: defaultMonth,
     people: current.people,
     avgPercent: current.avgPercent,
     totalJamTeam: current.totalJamTeam,
