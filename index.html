@@ -174,6 +174,15 @@ h1,h2,h3,h4{font-family:var(--disp); font-weight:700; color:var(--ink); letter-s
 .chart-wrap{position:relative; height:320px;}
 .chart-wrap canvas{touch-action:manipulation;}
 .chart-wrap-sm{height:260px;}
+.chart-wrap-md{height:260px;}
+.chart-wrap-xs{height:230px;}
+.donut-pair{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:18px;}
+.donut-box{min-width:0; text-align:center;}
+.company-cards-row{display:grid !important; grid-template-columns:repeat(3,1fr); gap:16px;}
+.fold-table{margin-top:14px; border:1px solid var(--line); border-radius:10px; padding:0 14px;}
+.fold-table summary{cursor:pointer; padding:11px 0; font-size:13.5px; font-weight:600; color:var(--ink-soft);}
+.fold-table[open] summary{border-bottom:1px solid var(--line); margin-bottom:10px;}
+.fold-table .table-scroll{padding-bottom:12px;}
 .map-legend{display:flex; flex-wrap:wrap; gap:16px; margin:10px 0 4px;}
 .map-legend-item{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-soft);}
 .map-legend-swatch{width:13px; height:13px; border-radius:3px; display:inline-block; flex-shrink:0;}
@@ -465,6 +474,8 @@ body.force-desktop-view .section, body.force-desktop-view .cover{overflow-x:auto
   .kmc-company-row-vals{text-align:left;}
   .kmc-daily-breakdown{flex-direction:column; align-items:flex-start; gap:4px;}
   .two-col{grid-template-columns:1fr;}
+  .donut-pair{grid-template-columns:1fr;}
+  .company-cards-row{grid-template-columns:1fr !important;}
   #errorPanel{left:18px; right:18px; top:64px;}
   .data-table-scroll-wrap table{min-width:680px;}
   .data-table th, .data-table td{white-space:nowrap;}
@@ -479,6 +490,7 @@ body.force-desktop-view .section, body.force-desktop-view .cover{overflow-x:auto
   /* Chart area lebih tinggi agar titik-titik data lebih mudah disentuh */
   .chart-wrap{height:260px !important;}
   .chart-wrap.chart-wrap-sm{height:200px !important;}
+  .chart-wrap.chart-wrap-xs,.chart-wrap.chart-wrap-md{height:210px !important;}
 }
 
 /* Tombol WhatsApp Share */

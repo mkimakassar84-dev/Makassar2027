@@ -1052,16 +1052,21 @@ function renderSalesSection(m) {
     <div class="panel">
       <h3>Komparasi Sales 2026 vs 2027 &amp; Target Tahunan</h3>
       <p class="panel-note">Sumber: sheet Sales SUM. Target Sales 2027: <strong>${fmtRupiah(yoy.totalTarget)}</strong> &mdash; tercapai <strong>${fmtPct(yoy.achievementSales)}</strong> dari target.</p>
-      <div class="chart-wrap"><canvas id="chartYoySales"></canvas></div>
-      <table class="data-table" id="tblYoySales"></table>
+      <div class="chart-wrap chart-wrap-md"><canvas id="chartYoySales"></canvas></div>
+      <details class="fold-table">
+        <summary>Lihat tabel rincian per bulan</summary>
+        <div class="table-scroll"><table class="data-table" id="tblYoySales"></table></div>
+      </details>
     </div>
 
     <div class="panel">
       <h3>Sales by Company &mdash; MKI vs CFN</h3>
-      <div class="two-col">
-        <div class="chart-wrap chart-wrap-sm"><canvas id="chartSalesByCompany"></canvas></div>
-        <div class="company-cards">
-          <div class="company-card company-all">
+      <div class="donut-pair">
+        <div class="donut-box"><div class="mini-table-title">Share Sales per Company</div><div class="chart-wrap chart-wrap-xs"><canvas id="chartSalesByCompany"></canvas></div></div>
+        <div class="donut-box"><div class="mini-table-title">Cash vs Credit (Semua Company)</div><div class="chart-wrap chart-wrap-xs"><canvas id="chartSalesByPayment"></canvas></div></div>
+      </div>
+      <div class="company-cards company-cards-row">
+        <div class="company-card company-all">
             <div class="company-card-head">
               <span class="company-badge company-badge-all">ALL</span>
               <span class="company-pct">100%</span>
@@ -1091,7 +1096,6 @@ function renderSalesSection(m) {
               ${c.payment.lain ? `<div class="company-card-row"><span>Lainnya</span><strong>${fmtRupiah(c.payment.lain)}</strong></div>` : ''}
             </div>
           `).join('')}
-        </div>
       </div>
     </div>
 
@@ -1266,6 +1270,18 @@ function renderYoySalesTable(yoy) {
 
 function renderSalesByCompanyChart(byco) {
   const colorMapSales = COMPANY_COLORS;
+  const pay = byco.payment;
+  makeChart('chartSalesByPayment', {
+    type: 'doughnut',
+    data: {
+      labels: ['Cash', 'Credit'].concat(pay.lain ? ['Lainnya'] : []),
+      datasets: [{ data: [pay.cash, pay.credit].concat(pay.lain ? [pay.lain] : []), backgroundColor: [PALETTE.sage, PALETTE.amber, PALETTE.slate], borderWidth: 0 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtRupiah(ctx.parsed)}` } } },
+    },
+  });
   makeChart('chartSalesByCompany', {
     type: 'doughnut',
     data: {
