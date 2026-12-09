@@ -4543,12 +4543,10 @@ function rcBreakdownTable(rows, labelHead, withValue, totalCount, totalValue) {
   if (!rows.length) return '<p class="panel-note">Belum ada data.</p>';
   // Persentase dihitung terhadap TOTAL seluruh data (bukan hanya baris yang tampil, mis. Top 10).
   const tc = totalCount > 0 ? totalCount : sum(rows, r => r.count);
-  const tv = totalValue > 0 ? totalValue : sum(rows, r => r.value);
   const pc = r => fmtPct(tc > 0 ? (r.count / tc) * 100 : 0);
-  const pv = r => fmtPct(tv > 0 ? (r.value / tv) * 100 : 0);
   return `<table class="data-table data-table-compact">
-    <thead><tr><th>${labelHead}</th><th>Jumlah</th><th>%</th>${withValue ? '<th>Nilai</th><th>% Nilai</th>' : ''}</tr></thead>
-    <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${fmtNum(r.count)}</td><td>${pc(r)}</td>${withValue ? `<td>${fmtRupiah(r.value)}</td><td>${pv(r)}</td>` : ''}</tr>`).join('')}</tbody>
+    <thead><tr><th>${labelHead}</th><th>Jumlah</th><th>%</th>${withValue ? '<th>Nilai</th>' : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${fmtNum(r.count)}</td><td>${pc(r)}</td>${withValue ? `<td>${fmtRupiah(r.value)}</td>` : ''}</tr>`).join('')}</tbody>
   </table>`;
 }
 
