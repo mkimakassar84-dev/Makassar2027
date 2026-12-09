@@ -3663,6 +3663,7 @@ function renderARSection(m) {
         </div>
       </div>
       <div id="arCompanyDrillPanel" class="drill-panel hidden">
+        <button type="button" class="drill-close-btn" id="arCompanyDrillClose" aria-label="Tutup rincian piutang company" title="Tutup — kembali ke total semua company">&times;</button>
         <h4 class="sub-heading" id="arCompanyDrillTitle"></h4>
         <div class="panel-head daily-perf-controls" style="margin-bottom:12px;">
           <div class="filter-field filter-field-grow">
@@ -3876,6 +3877,8 @@ function showARCompanyDrilldown(ar, company) {
   });
 
   document.getElementById('arCompanyDrillPanel').classList.remove('hidden');
+  const closeBtn = document.getElementById('arCompanyDrillClose');
+  if (closeBtn) closeBtn.onclick = closeARCompanyDrilldown;
   const searchEl = document.getElementById('arCompanyDrillSearch');
   if (searchEl) {
     searchEl.value = '';
@@ -3887,6 +3890,15 @@ function showARCompanyDrilldown(ar, company) {
   }
   renderARCompanyDrillTable(ar);
   document.getElementById('arCompanyDrillPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// Tutup rincian company: share WhatsApp kembali membagikan total piutang SEMUA company.
+function closeARCompanyDrilldown() {
+  arCompanyDrillSelected = null;
+  arCompanyDrillSearch = '';
+  const panel = document.getElementById('arCompanyDrillPanel');
+  if (panel) panel.classList.add('hidden');
+  document.querySelectorAll('.company-card[data-company]').forEach(card => card.classList.remove('row-selected'));
 }
 
 function renderARCompanyDrillTable(ar) {
