@@ -863,6 +863,24 @@ function buildDelivery(transactions) {
 /* ==========================================================================
    POIN 1 & 2 — SALES/REVENUE BY COMPANY (MKI vs CFN)
    ========================================================================== */
+// Pecah sales per metode pembayaran (kolom Payment di Grand Data): Cash / Credit / lainnya.
+function paymentSplit_(items) {
+  const r = { cash: 0, credit: 0, lain: 0, cashInv: new Set(), creditInv: new Set() };
+  items.forEach(t => {
+    const p = toStr(t.payment).toLowerCase();
+    if (p.includes('cash') || p.includes('tunai')) { r.cash += t.amount; r.cashInv.add(t.noInvoice); }
+    else if (p.includes('credit') || p.includes('kredit') || p.includes('tempo')) { r.credit += t.amount; r.creditInv.add(t.noInvoice); }
+    else r.lain += t.amount;
+  });
+  const total = r.cash + r.credit + r.lain;
+  return {
+    cash: r.cash, credit: r.credit, lain: r.lain, total,
+    cashPct: total > 0 ? (r.cash / total) * 100 : 0,
+    creditPct: total > 0 ? (r.credit / total) * 100 : 0,
+    cashInvoice: r.cashInv.size, creditInvoice: r.creditInv.size,
+  };
+}
+
 function buildSalesByCompany(transactions) {
   const tx2027 = filterYear(transactions, CURRENT_YEAR);
   const totalSales = sum(tx2027, t => t.amount);
@@ -885,10 +903,11 @@ function buildSalesByCompany(transactions) {
       customerUnik: uniqueCount(txCo, t => t.customer),
       topProducts: byProduct.slice(0, 10),
       productCount: byProduct.length,
+      payment: paymentSplit_(txCo),
     };
   });
 
-  return { companies, totalSales };
+  return { companies, totalSales, payment: paymentSplit_(tx2027), totalQty: sum(tx2027, t => t.qty), invoiceUnik: uniqueCount(tx2027, t => t.noInvoice), customerUnik: uniqueCount(tx2027, t => t.customer) };
 }
 
 // PENTING: Sheet "Rev SUM" memiliki kolom dengan NAMA yang sama persis

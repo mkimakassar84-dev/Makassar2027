@@ -1061,6 +1061,20 @@ function renderSalesSection(m) {
       <div class="two-col">
         <div class="chart-wrap chart-wrap-sm"><canvas id="chartSalesByCompany"></canvas></div>
         <div class="company-cards">
+          <div class="company-card company-all">
+            <div class="company-card-head">
+              <span class="company-badge company-badge-all">ALL</span>
+              <span class="company-pct">100%</span>
+            </div>
+            <div class="company-card-value">${fmtRupiah(byco.totalSales)}</div>
+            <div class="company-card-row"><span>Quantity</span><strong>${fmtNum(byco.totalQty)} unit</strong></div>
+            <div class="company-card-row"><span>Invoice Unik</span><strong>${fmtNum(byco.invoiceUnik)}</strong></div>
+            <div class="company-card-row"><span>Customer Unik</span><strong>${fmtNum(byco.customerUnik)}</strong></div>
+            <div class="company-card-sub">Berdasarkan Payment</div>
+            <div class="company-card-row"><span>Cash</span><strong>${fmtRupiah(byco.payment.cash)} <em class="pay-pct">(${fmtPct(byco.payment.cashPct)})</em></strong></div>
+            <div class="company-card-row"><span>Credit</span><strong>${fmtRupiah(byco.payment.credit)} <em class="pay-pct">(${fmtPct(byco.payment.creditPct)})</em></strong></div>
+            ${byco.payment.lain ? `<div class="company-card-row"><span>Lainnya</span><strong>${fmtRupiah(byco.payment.lain)}</strong></div>` : ''}
+          </div>
           ${byco.companies.map(c => `
             <div class="company-card company-${c.company.toLowerCase()}">
               <div class="company-card-head">
@@ -1071,6 +1085,10 @@ function renderSalesSection(m) {
               <div class="company-card-row"><span>Quantity</span><strong>${fmtNum(c.qty)} unit</strong></div>
               <div class="company-card-row"><span>Invoice Unik</span><strong>${fmtNum(c.invoiceUnik)}</strong></div>
               <div class="company-card-row"><span>Customer Unik</span><strong>${fmtNum(c.customerUnik)}</strong></div>
+              <div class="company-card-sub">Berdasarkan Payment</div>
+              <div class="company-card-row"><span>Cash</span><strong>${fmtRupiah(c.payment.cash)} <em class="pay-pct">(${fmtPct(c.payment.cashPct)})</em></strong></div>
+              <div class="company-card-row"><span>Credit</span><strong>${fmtRupiah(c.payment.credit)} <em class="pay-pct">(${fmtPct(c.payment.creditPct)})</em></strong></div>
+              ${c.payment.lain ? `<div class="company-card-row"><span>Lainnya</span><strong>${fmtRupiah(c.payment.lain)}</strong></div>` : ''}
             </div>
           `).join('')}
         </div>
