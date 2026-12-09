@@ -1574,6 +1574,41 @@ function monthShortIdKpi(ym) {
   return names[idx] || clean;
 }
 
+/* Bingkai gambar share KPI Personel: header merah-gelap + footer, sama seperti halaman share lain */
+function frameKpiShareImage(src, title) {
+  const W = 1080, L = 40, headH = 106, footH = 56, gap = 24;
+  const bw = W - 2 * L, bh = Math.round(src.height * bw / src.width);
+  const H = headH + 4 + gap + bh + gap + footH;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#f4f5f8'; cx.fillRect(0, 0, W, H);
+  let g = cx.createRadialGradient(W * 1.05, 160, 10, W * 1.05, 160, 520); g.addColorStop(0, 'rgba(209,25,32,.07)'); g.addColorStop(1, 'rgba(209,25,32,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  g = cx.createRadialGradient(-40, H * 0.6, 10, -40, H * 0.6, 480); g.addColorStop(0, 'rgba(47,111,224,.06)'); g.addColorStop(1, 'rgba(47,111,224,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  const hg = cx.createLinearGradient(0, 0, W, 0); hg.addColorStop(0, '#1d2230'); hg.addColorStop(0.55, '#7d141a'); hg.addColorStop(1, '#d11920');
+  cx.fillStyle = hg; cx.fillRect(0, 0, W, headH);
+  cx.save(); cx.beginPath(); cx.rect(0, 0, W, headH); cx.clip();
+  const rg = cx.createRadialGradient(W * 0.86, -20, 10, W * 0.86, -20, headH * 3); rg.addColorStop(0, 'rgba(231,35,43,.55)'); rg.addColorStop(1, 'rgba(231,35,43,0)');
+  cx.fillStyle = rg; cx.fillRect(0, 0, W, headH); cx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { cx.strokeStyle = 'rgba(255,255,255,' + (0.07 + i * 0.025) + ')'; cx.beginPath(); cx.moveTo(-20, headH * (0.2 + i * 0.22)); cx.bezierCurveTo(W * 0.3, headH * (-0.4 + i * 0.3), W * 0.6, headH * (1.5 - i * 0.2), W + 20, headH * (0.1 + i * 0.25)); cx.stroke(); }
+  cx.restore();
+  const ag = cx.createLinearGradient(0, 0, W, 0); ag.addColorStop(0, '#d11920'); ag.addColorStop(1, '#e7232b'); cx.fillStyle = ag; cx.fillRect(0, headH, W, 4);
+  cx.fillStyle = 'rgba(255,255,255,.65)'; cx.font = '600 20px Inter,sans-serif'; cx.fillText('MKI — CABANG MAKASSAR', 44, 34);
+  cx.fillStyle = '#fff'; cx.font = '800 26px "Plus Jakarta Sans",Inter,sans-serif'; cx.fillText(title, 44, 72);
+  const DY = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], MO = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const T = new Date();
+  cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = '400 16px Inter,sans-serif'; cx.textAlign = 'right';
+  cx.fillText(DY[T.getDay()] + ', ' + T.getDate() + ' ' + MO[T.getMonth()] + ' ' + T.getFullYear(), W - 44, 62); cx.textAlign = 'left';
+  const by = headH + 4 + gap;
+  cx.save(); cx.shadowColor = 'rgba(29,34,48,.12)'; cx.shadowBlur = 14; cx.shadowOffsetY = 3; cx.fillStyle = '#fff';
+  cx.beginPath(); cx.roundRect ? cx.roundRect(L, by, bw, bh, 14) : cx.rect(L, by, bw, bh); cx.fill(); cx.restore();
+  cx.save(); cx.beginPath(); cx.roundRect ? cx.roundRect(L, by, bw, bh, 14) : cx.rect(L, by, bw, bh); cx.clip();
+  cx.drawImage(src, L, by, bw, bh); cx.restore();
+  cx.fillStyle = '#e9ecf2'; cx.fillRect(0, H - footH, W, footH);
+  cx.fillStyle = '#8a91a2'; cx.font = '400 13px Inter,sans-serif';
+  cx.fillText('mkimakassar84-dev.github.io/Makassar2027  •  ' + new Date().toLocaleString('id-ID'), 44, H - 20);
+  return cv;
+}
+
 const KPI_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyZjdcOqCzQZ3i54Y2pAZVfbnMfuaEHmPFOaMhlpPqBgD958CWKTN5iujN4lPOkvJ43/exec';
 let kpiPersonelState = null; // { months, byMonth, currentMonthLabel } — disimpan supaya filter bulan tidak perlu fetch ulang
 
@@ -1632,7 +1667,9 @@ function renderKpiPersonelSection(m) {
         chartInstance.resize(captureWidth, chartCanvas.height ? chartCanvas.clientHeight : 320);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       }
-      const canvas = await html2canvas(captureEl, { backgroundColor: '#ffffff', scale: 2, windowWidth: 1200 });
+      const rawCanvas = await html2canvas(captureEl, { backgroundColor: '#ffffff', scale: 2, windowWidth: 1200 });
+      try { await Promise.all(['600 20px Inter', '400 13px Inter', '800 26px "Plus Jakarta Sans"'].map(f => document.fonts.load(f))); } catch (e) {}
+      const canvas = frameKpiShareImage(rawCanvas, 'KPI Personel — ' + monthLabelIdKpi(activeMonth));
       if (chartInstance) {
         chartCanvas.style.width = prevInlineWidth;
         chartCanvas.style.height = prevInlineHeight;
