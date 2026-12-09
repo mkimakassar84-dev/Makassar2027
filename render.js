@@ -3264,6 +3264,10 @@ function renderStockSection(m) {
             <button class="toggle-btn" data-company="CFN">CFN</button>
           </div>
         </div>
+        <div class="filter-field">
+          <label>&nbsp;</label>
+          <button type="button" class="toggle-btn stock-empty-btn" id="stockShowEmpty" style="display:none"></button>
+        </div>
         <div class="filter-field filter-field-grow">
           <label for="stockSearch">Cari Kode / Deskripsi Barang</label>
           <input type="text" id="stockSearch" class="text-input" placeholder="Ketik kode atau deskripsi barang&hellip;" />
@@ -3335,13 +3339,29 @@ function renderStockTable(st) {
   let page = 1;
   let search = '';
   let company = 'all';
+  let showEmpty = false;
   const allItems = st.items.slice().sort((a, b) => a.kode.localeCompare(b.kode));
 
   const stkCell = v => v > 0 ? fmtNum(v) : '<span style="color:#d64550;font-weight:700">KOSONG</span>';
   const render = () => {
     const q = search.trim();
     let items = allItems;
+    const stockOf = i => company === 'MKI' ? i.stockMKI : (company === 'CFN' ? i.stockCFN : i.stockTotal);
+    let emptyCount = 0;
+    if (company !== 'all') {
+      // Filter MKI/CFN: tampilkan hanya yang ada stock (urut A-Z kode barang);
+      // yang kosong baru muncul (di bawahnya) setelah tombol "Tampilkan barang kosong" ditekan.
+      const withStock = allItems.filter(i => stockOf(i) > 0);
+      const empty = allItems.filter(i => !(stockOf(i) > 0));
+      emptyCount = empty.length;
+      items = showEmpty ? withStock.concat(empty) : withStock;
+    }
     if (q) items = items.filter(i => matchesSearchTokens(`${i.kode} ${i.deskripsi || ''}`, q));
+    const emptyBtn = document.getElementById('stockShowEmpty');
+    if (emptyBtn) {
+      emptyBtn.style.display = company === 'all' ? 'none' : '';
+      emptyBtn.textContent = showEmpty ? 'Sembunyikan barang kosong' : 'Tampilkan barang kosong (' + fmtNum(emptyCount) + ')';
+    }
     const total = items.length;
     const totalPages = Math.max(1, Math.ceil(total / PAGE));
     if (page > totalPages) page = totalPages;
@@ -3379,11 +3399,15 @@ function renderStockTable(st) {
       const btn = e.target.closest('.toggle-btn');
       if (!btn) return;
       company = btn.dataset.company;
+      showEmpty = false;
       page = 1;
       companyToggle.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
       render();
     });
   }
+
+  const emptyBtnEl = document.getElementById('stockShowEmpty');
+  if (emptyBtnEl) emptyBtnEl.addEventListener('click', () => { showEmpty = !showEmpty; page = 1; render(); });
 
   const waBtn = document.getElementById('btnWaShareStock');
   if (waBtn) {
