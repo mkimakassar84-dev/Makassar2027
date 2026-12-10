@@ -1107,8 +1107,8 @@ function renderSalesSection(m) {
           ${dpMonthSelectHtml('salesDetailMonth')}
         </div>
         <div class="filter-field filter-field-grow">
-          <label for="salesDetailSearch">Cari Customer / No Invoice</label>
-          <input type="text" id="salesDetailSearch" class="text-input" placeholder="Ketik nama customer atau no invoice&hellip;" />
+          <label for="salesDetailSearch">Cari Customer / No Invoice / Kode Barang</label>
+          <input type="text" id="salesDetailSearch" class="text-input" placeholder="Ketik nama customer, no invoice, atau kode barang&hellip;" />
         </div>
       </div>
       <p class="panel-note" id="salesDetailCount"></p>
@@ -1158,7 +1158,7 @@ function renderSalesDetailTable(tx2027) {
       rows = rows.filter(t => t.orderDate && t.orderDate.getMonth() === monthIdx);
     }
     const q = state.search.trim().toUpperCase();
-    if (q) rows = rows.filter(t => t.customer.includes(q) || t.noInvoice.toUpperCase().includes(q));
+    if (q) rows = rows.filter(t => t.customer.includes(q) || t.noInvoice.toUpperCase().includes(q) || String(t.kodeBarang || '').toUpperCase().includes(q) || String(t.kodePelanggan || '').toUpperCase().includes(q));
     rows = [...rows].sort((a, b) => (a.orderDate?.getTime() || 0) - (b.orderDate?.getTime() || 0));
 
     const totalRows = rows.length;
